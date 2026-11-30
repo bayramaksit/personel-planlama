@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personel Görev Planlama</title>
+<style>
+:root{color-scheme:light;--bg:#f6f7f9;--card:#fff;--tx:#1d2330;--mut:#667085;--line:#dfe3ea;--ac:#1f5fbf;--acx:#fff;--bad:#fde4e4;--ok:#1a7f4b;--ozel:#dff0ff;--sari:#fff1b8;--gx:rgba(31,95,191,.05)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14171c;--card:#1d222a;--tx:#e8ebf0;--mut:#9aa4b2;--line:#323946;--ac:#5b9bff;--acx:#0c1220;--bad:#4a2222;--ok:#5fd694;--ozel:#16364d;--sari:#5c4b0c;--gx:rgba(91,155,255,.07)}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:14px 20px;font-size:18px;font-weight:600;border-bottom:1px solid var(--line);background:var(--card)}
+nav{display:flex;gap:4px;padding:10px 20px 0;flex-wrap:wrap}
+nav button{border:1px solid var(--line);border-bottom:0;background:var(--bg);color:var(--mut);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font:inherit}
+nav button.on{background:var(--card);color:var(--tx);font-weight:600}
+main{margin:0 20px 20px;background:var(--card);border:1px solid var(--line);padding:16px;border-radius:0 8px 8px 8px}
+section{display:none}section.on{display:block}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--tx);min-width:0}
+button.b{font:inherit;padding:7px 14px;border:0;border-radius:6px;background:var(--ac);color:var(--acx);cursor:pointer}
+button.g{font:inherit;padding:7px 14px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--tx);cursor:pointer}
+button.x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:16px}
+.wrap{overflow-x:auto;border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--mut);font-weight:600;background:var(--bg)}
+tbody tr:last-child td{border-bottom:0}
+#pt{border-collapse:separate;border-spacing:0}
+#pt td.tk:hover{background:rgba(31,95,191,.12)}
+tr.bad td{background:var(--bad)}
+.ok{color:var(--ok)}
+.info{margin-top:12px;color:var(--mut);font-size:14px}
+.info b{color:var(--tx)}
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#login.off{display:none}
+.lc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
+.lc h1{font-size:18px;margin:0}
+.lc p{margin:0;color:var(--mut);font-size:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;background:transparent;color:var(--mut);padding:9px 4px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--ac);color:var(--acx);font-weight:600}
+.err{color:#d64545;min-height:18px;font-size:13px}
+.dt{width:130px;cursor:pointer}
+#dlg,#gdlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+#dlg.off,#gdlg.off{display:none}
+td.bad{background:var(--bad)}
+td small{color:var(--mut)}
+td.tk{cursor:pointer}
+td.tk:hover{background:var(--line)}
+tr.oz td{background:var(--ozel)}
+tr.oz td.bad{background:var(--bad)}
+td.warn,tr.oz td.warn{background:var(--sari)}
+tr.gx:not(.oz) td:not(.warn):not(.bad){background:var(--gx)}
+tr.gx td:first-child{border-left:2px solid var(--ac)}
+tr.gx td:last-child{border-right:2px solid var(--ac)}
+tr.gx.gtop td{border-top:2px solid var(--ac)}
+tr.gx.gend td{border-bottom:2px solid var(--ac)}
+tr.gx.gtop td:first-child{border-top-left-radius:10px}
+tr.gx.gtop td:last-child{border-top-right-radius:10px}
+tr.gx.gend td:first-child{border-bottom-left-radius:10px}
+tr.gx.gend td:last-child{border-bottom-right-radius:10px}
+tr.gh td{background:var(--bg);color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div id="gdlg" class="off"><div class="lc">
+  <h1>Geçici görevlendirme</h1>
+  <p id="gmsg"></p>
+  <label>Görevlendirileceği nokta<select id="gy" onchange="gSec()"></select></label>
+  <label id="gbw">Başlangıç tarihi<input class="dt" id="gb" placeholder="Tarih seçin" readonly></label>
+  <label id="gew"><span id="gelab">Bitiş tarihi (isteğe bağlı)</span><input class="dt" id="ge" placeholder="Tarih seçin" readonly></label>
+  <div class="err" id="gerr"></div>
+  <div style="display:flex;gap:10px"><button class="b" onclick="gKaydet()">Kaydet</button><button class="g" onclick="gIptal()">İptal</button></div>
+</div></div>
+<div id="dlg" class="off"><div class="lc">
+  <h1>Durum değişikliği</h1>
+  <p id="dmsg"></p>
+  <label><span id="dlab"></span><input class="dt" id="dd" placeholder="Tarih seçin" readonly></label>
+  <label id="dgew"><span id="dlab2">Bitiş tarihi (isteğe bağlı)</span><input class="dt" id="dd2" placeholder="Tarih seçin" readonly></label>
+  <div class="err" id="derr"></div>
+  <div style="display:flex;gap:10px"><button class="b" onclick="dOnay()">Kaydet</button><button class="g" onclick="dIptal()">İptal</button></div>
+</div></div>
+<div id="login" class="off"><div class="lc">
+  <h1>Personel Görev Planlama</h1>
+  <div id="gir">
+    <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="seg" id="seg">
+      <button data-r="yonetici" onclick="setRol('yonetici')">Yönetici</button>
+      <button data-r="alt" onclick="setRol('alt')">Alt yönetici</button>
+      <button data-r="kullanici" onclick="setRol('kullanici')">Kullanıcı</button>
+    </div>
+    <label id="lgw" style="display:none">Grup<select id="lg"></select></label>
+    <label>Şifre<input type="password" id="lp" autocomplete="off"></label>
+    <div class="err" id="lerr"></div>
+    <button class="b" onclick="girisYap()">Giriş yap</button>
+    </div>
+  </div>
+  <p style="font-size:12px;color:var(--mut);margin:0">Hesaplar Firebase konsolunda oluşturulur: yonetici@plan.local, altyonetici@plan.local, grup1@plan.local, grup2@plan.local, grup3@plan.local. Şifrenizi giriş yaptıktan sonra “Şifreler” sekmesinden değiştirebilirsiniz.</p>
+</div></div>
+<header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>Personel Görev Planlama</span><span style="font-size:13px;font-weight:400;color:var(--mut)"><span id="syn" style="margin-right:8px"></span><span id="who"></span> <button class="g" onclick="cikis()">Çıkış</button></span></header>
+<nav id="tabs"></nav>
+<main>
+<section id="s0" class="on">
+  <div class="row">
+    <label>Grup<select id="gs" onchange="goster()"></select></label>
+    <button class="g" onclick="kay(-1)">◀</button>
+    <label>Görüntülenen gün<input class="dt" id="gor" placeholder="Tarih seçin" readonly onchange="goster()"></label>
+    <button class="g" onclick="kay(1)">▶</button>
+    <button class="g" onclick="csv()">CSV’ye aktar</button>
+  </div>
+  <div class="wrap"><table><thead><tr><th>Sıra</th><th>Nokta Adı</th><th>Personel 1</th><th>Personel 2</th><th>Personel 3</th><th>Personel 4</th><th>Personel 5</th></tr></thead><tbody id="pt"></tbody></table></div>
+  <div class="info" id="info"></div>
+  <div class="info" style="margin-top:16px"><b>Gayrifaal personel</b> <span id="gyfsay"></span></div>
+  <div class="wrap"><table><thead><tr><th>Sıra</th><th>Sicil</th><th>Adı Soyadı</th><th>Görev Yeri</th><th>Durum</th></tr></thead><tbody id="gyft"></tbody></table></div>
+</section>
+<section id="s1">
+  <div class="row">
+    <label>Nokta adı<input id="nad"></label>
+    <label>Normal personel sayısı<input type="number" id="ng" value="1" min="1" style="width:150px"></label>
+    <label>Asgari personel sayısı<input type="number" id="nasg" value="1" min="0" style="width:150px"></label>
+    <label>Özel güvenlik<select id="nozel" onchange="nOzel()"><option value="0">Yok</option><option value="1">Var</option></select></label>
+    <label>Yakın nokta grubu<input id="nyg" list="ygl" placeholder="(yok)" style="width:170px"><datalist id="ygl"></datalist></label>
+    <button class="b" id="nkay" onclick="savN()">Ekle</button>
+    <button class="g" id="niptal" style="display:none" onclick="nIptal()">İptal</button>
+  </div>
+  <div class="row">
+    <label>Ara<input id="nq" oninput="renderN()"></label>
+    <label>Filtre<select id="nf" onchange="renderN()"><option value="">Tümü</option><option value="ozel">Özel güvenlikli</option><option value="yg">Yakın nokta grubunda</option></select></label>
+  </div>
+  <div class="info" id="nsay" style="margin:0 0 10px"></div>
+  <div class="wrap"><table><thead id="nh"></thead><tbody id="nt"></tbody></table></div>
+  <p class="info" style="margin-top:14px">Normal personel sayısı: noktada olması gereken sayı (her grup için aynı). Asgari personel sayısı: personel eksildiğinde veya geçici görevlendirme için personel çekilirken noktada en az kalması gereken sayı; özel güvenlikli noktalarda genelde 0. Çekilebilir = mevcut − asgari. Yakın nokta grubu: birbirine yakın noktalara aynı grup adını yazın; Plan sayfasında bu noktalar bir çerçeve içinde alt alta gösterilir.</p>
+</section>
+<section id="s2">
+  <div class="row">
+    <label>Sicil<input id="psic" style="width:110px"></label>
+    <label>Adı soyadı<input id="pad"></label>
+    <label>Durum<select id="pdur"></select></label>
+    <label>Asıl görev yeri<select id="pas"></select></label>
+    <label>Grup<select id="pgr"></select></label>
+    <button class="b" id="pkay" onclick="savP()">Ekle</button>
+    <button class="g" id="piptal" style="display:none" onclick="pIptal()">İptal</button>
+  </div>
+  <div class="row">
+    <label>Ara (sicil / ad)<input id="pq" oninput="renderP()"></label>
+    <label>Grup<select id="pgs" onchange="renderP()"></select></label>
+    <label>Durum filtresi<select id="pf" onchange="renderP()"></select></label>
+    <span class="info" id="psay"></span>
+  </div>
+  <div class="wrap"><table><thead><tr><th>Sicil</th><th>Adı Soyadı</th><th>Durum</th><th>Asıl Görev Yeri</th><th>Geçici Görev Yeri</th><th>Geçici Görev Gün Sayısı</th><th>Grup</th><th></th></tr></thead><tbody id="ppt"></tbody></table></div>
+  <p class="info">Geçici görev yeri ve gün sayısı otomatik hesaplanır; Görevlendirme ekranı hazırlandığında oradan doldurulacak. Gün sayısı, kişinin geçici görevde geçirdiği tüm günlerin toplamıdır ve sıfırlanmaz.</p>
+</section>
+<section id="s3"></section>
+<section id="s4">
+  <p>Her grup kendi vardiyasında çalışır ve plan grup içinde, tek vardiya üzerinden yapılır. Grup adlarını ve vardiya bilgisini (ör. 08:00–16:00) buradan değiştirebilirsiniz.</p>
+  <div class="wrap"><table><thead><tr><th>Grup adı</th><th>Vardiya</th></tr></thead><tbody id="gt"></tbody></table></div>
+</section>
+<section id="s5">
+  <p>Veriler Firebase Firestore’da merkezi olarak saklanır; tüm kullanıcılar aynı veriyi görür ve değişiklikler anında yansır. Eski sürümde bu tarayıcıda oluşturduğunuz veriler hâlâ duruyorsa “Eski verileri aktar” ile Firestore’a ekleyebilirsiniz. Hızlı deneme için “Örnek verileri ekle” hazır personel/nokta seti yükler. “Tüm verileri sil” merkezi veriyi de siler, dikkatli olun.</p>
+  <div class="row">
+    <button class="b" onclick="yedek()">Yedek al (.json)</button>
+    <label>Yedeği yükle<input type="file" accept=".json" onchange="yukle(this)"></label>
+    <button class="g" onclick="eskiVeriyiAktar()">Eski verileri aktar</button>
+    <button class="g" onclick="ornekVeriEkle()">Örnek verileri ekle</button>
+    <button class="g" onclick="sifirla()">Tüm verileri sil</button>
+  </div>
+</section>
+<section id="s6">
+  <p>Hesaplar ve şifreler Firebase Authentication’da tutulur. Aşağıda giriş yapılan hesabın kendi şifresini değiştirebilirsiniz (en az 6 karakter). Başka bir hesabın şifresini Firebase konsolundan sıfırlayabilirsiniz.</p>
+  <div class="wrap"><table><thead><tr><th>Hesap</th><th>Giriş e-postası</th><th>Yönetimi</th></tr></thead><tbody id="sft"></tbody></table></div>
+  <div class="row" style="margin-top:14px">
+    <label>Mevcut şifre<input type="password" id="s1" autocomplete="current-password"></label>
+    <label>Yeni şifre<input type="password" id="s2" autocomplete="new-password"></label>
+    <button class="b" onclick="sifDegistir()">Şifremi değiştir</button>
+  </div>
+  <div class="err" id="serr"></div>
+</section>
+<section id="s7">
+  <div class="row">
+    <label>Ara (sicil / ad)<input id="hq" oninput="renderH()"></label>
+    <label>Grup<select id="hgs" onchange="renderH()"></select></label>
+    <label>Yeni durum<select id="hfy" onchange="renderH()"></select></label>
+    <label>Kayıt durumu<select id="hfd" onchange="renderH()"><option value="">Tümü</option><option>DEVAM EDİYOR</option><option>TAMAMLANDI</option><option>İPTAL EDİLDİ</option></select></label>
+    <span class="info" id="hsay"></span>
+  </div>
+  <div class="wrap"><table><thead><tr><th>Kayıt No</th><th>Sicil</th><th>Adı Soyadı</th><th>Grup</th><th>Önceki Durum</th><th>Yeni Durum</th><th>Başlangıç Tarihi</th><th>Bitiş Tarihi</th><th>Durum</th><th></th></tr></thead><tbody id="ht"></tbody></table></div>
+  <p class="info">Kayıtlar, Personel sayfasında durum değiştirildiğinde otomatik oluşur. “Aktif” durumuna dönüşte yeni kayıt açılmaz, mevcut durumun bitiş tarihi kapanır. Tarihlerde düzeltme gerekirse “Tarihleri düzenle” kullanın. Yanlış girilen durum “İptal et” ile iptal edilir: kayıt silinmez, İPTAL EDİLDİ olarak kalır; durum hâlâ devam ediyorsa personel önceki durumuna döner.</p>
+</section>
+<section id="s8">
+  <div class="row">
+    <label>Ara (sicil / ad)<input id="kq" oninput="renderK()"></label>
+    <label>Grup<select id="kgs" onchange="renderK()"></select></label>
+    <label>Geçici görev yeri<select id="kfy" onchange="renderK()"></select></label>
+    <label>Kayıt durumu<select id="kfd" onchange="renderK()"><option value="">Tümü</option><option>DEVAM EDİYOR</option><option>TAMAMLANDI</option><option>İPTAL EDİLDİ</option></select></label>
+    <span class="info" id="ksay"></span>
+  </div>
+  <div class="wrap"><table><thead><tr><th>Kayıt No</th><th>Sicil</th><th>Adı Soyadı</th><th>Grup</th><th>Asıl Görev Yeri</th><th>Geçici Görev Yeri</th><th>Başlangıç Tarihi</th><th>Bitiş Tarihi</th><th>Görev Günü</th><th>Durum</th><th></th></tr></thead><tbody id="kt"></tbody></table></div>
+  <p class="info">Kayıtlar, Plan sayfasında personel adına tıklanarak yapılan geçici görevlendirmelerden otomatik oluşur. Tarihleri “Tarihleri düzenle” ile takvimden düzeltebilirsiniz; düzeltme mevcut planı değiştirmez, planı yeniden oluşturun. Yanlış yapılan görevlendirme “İptal et” ile iptal edilir; kayıt silinmez, İPTAL EDİLDİ olarak kalır ve plana etkisi kalkar. Görev günü, başlangıçtan bitişe (bitiş yoksa bugüne) kadar olan günlerdir.</p>
+</section>
+</main>
+<!-- Firebase (compat sürümü: tek HTML dosyasında çalışır) -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+// ---- BURAYI KENDİ FİREBASE PROJENİZİN AYARLARIYLA DOLDURUN ----
+const FB_CONFIG={
+  apiKey:"AIzaSyAodKyG0RGBQEajwOwJMhR2ipfN8X4q62w",
+  authDomain:"personel-takip-a3401.firebaseapp.com",
+  projectId:"personel-takip-a3401",
+  appId:"1:507261148468:web:5cd85abb222d9355e19961"
+};
+// ---------------------------------------------------------------
+firebase.initializeApp(FB_CONFIG);
+const fbAuth=firebase.auth(),fbDb=firebase.firestore();
+const stateRef=fbDb.collection("app").doc("state");
+let YEREL_REV=-1;
+</script>
+<script>
+const bos=()=>({grup:[{id:1,ad:"1. Grup",v:"Vardiya 1"},{id:2,ad:"2. Grup",v:"Vardiya 2"},{id:3,ad:"3. Grup",v:"Vardiya 3"}],nokta:[],personel:[],dev:[],atama:[],gorev:[],dgec:[],seq:10});
+let S=bos();
+try{const r=localStorage.getItem("pp2fb");if(r)S=JSON.parse(r)}catch(e){}
+// Veriler Firestore'da tek belgede tutulur. Kayıt, sürüm (rev) kontrolü ile yapılır;
+// iki kişi aynı anda değiştirirse ikincisi uyarı alır, sessizce ezilmez.
+let BEKLIYOR=0,YENI_REV=null,SON_VERI=null,UNIZLE=null;
+const synMesaj=m=>{const e=$("syn");if(e)e.textContent=m};
+// Dinleyici yalnızca giriş yapıldıktan sonra kurulur; aksi halde giriş ekranında
+// Firestore "permission-denied" hatası oluşur. Başka bir kullanıcı kaydettiğinde
+// değişiklikler otomatik gelir; kayıt sürerken gelen yenilemeler bekletilir.
+function izlemeBaslat(){
+  if(UNIZLE)return;
+  UNIZLE=stateRef.onSnapshot(d=>{
+    const rev=d.exists?(d.data().rev||0):0,json=d.exists?(d.data().json||""):"";
+    SON_VERI={rev,json};
+    if(rev===YEREL_REV)return;
+    if(BEKLIYOR>0){YENI_REV=rev;synMesaj("● Yeni veriler var");return}
+    uygula();
+  });
+}
+function izlemeDurdur(){if(UNIZLE){UNIZLE();UNIZLE=null}YENI_REV=null;SON_VERI=null}
+function uygula(){
+  if(!SON_VERI||SON_VERI.rev===YEREL_REV)return;
+  try{S=JSON.parse(SON_VERI.json||"null")||bos();norm()}catch(e){return}
+  YEREL_REV=SON_VERI.rev;YENI_REV=null;
+  try{localStorage.setItem("pp2fb",JSON.stringify(S))}catch(e){}
+  synMesaj("● Canlı");
+  if(OT&&$("login").classList.contains("off")){
+    if($("gdlg").classList.contains("off")&&$("dlg").classList.contains("off"))render();
+  }else $("lg").innerHTML=opts(S.grup);
+}
+function save(){
+  try{localStorage.setItem("pp2fb",JSON.stringify(S))}catch(e){}
+  if(!OT||!fbDb)return;
+  const json=JSON.stringify(S);
+  BEKLIYOR++;synMesaj("● Kaydediliyor…");
+  fbDb.runTransaction(async tx=>{
+    const d=await tx.get(stateRef);
+    const rev=d.exists?(d.data().rev||0):0;
+    if(YEREL_REV>=0&&rev!==YEREL_REV)throw new Error("Başka bir kullanıcı az önce kaydetti. Sayfayı yenileyip işleminizi tekrar edin.");
+    tx.set(stateRef,{json,rev:rev+1});
+    return rev+1;
+  }).then(rev=>{
+    YEREL_REV=rev;BEKLIYOR=Math.max(0,BEKLIYOR-1);
+    if(!BEKLIYOR&&YENI_REV!=null){if(YENI_REV!==rev)uygula();else YENI_REV=null}
+    synMesaj("● Canlı");
+  }).catch(e=>{
+    BEKLIYOR=Math.max(0,BEKLIYOR-1);
+    if(YENI_REV!=null)uygula();
+    synMesaj("● Kayıt başarısız");
+    alert(e.message||"Sunucuya kaydedilemedi.");
+  });
+}
+const legacyVeri=()=>{try{const r=localStorage.getItem("pp2");if(r)return JSON.parse(r)}catch(e){}return null};
+async function veriYukle(){
+  const d=await stateRef.get();
+  if(d.exists){S=JSON.parse(d.data().json||"null")||bos();YEREL_REV=d.data().rev||0}
+  else{
+    const eski=legacyVeri();
+    if(eski&&Array.isArray(eski.nokta))S=eski;
+    YEREL_REV=0;await stateRef.set({json:JSON.stringify(S),rev:0})
+  }
+  norm();synMesaj("● Canlı");
+}
+function norm(){(S.grup||[]).forEach(g=>{const m={"A Grubu":"1. Grup","B Grubu":"2. Grup","C Grubu":"3. Grup"};if(m[g.ad])g.ad=m[g.ad]});{let mx=0;S.gorev=S.gorev||[];S.gorev.forEach(g=>{mx=Math.max(mx,g.no||0)});S.gorev.forEach(g=>{if(!g.no)g.no=++mx;const p=S.personel.find(x=>x.id==g.pid),n=S.nokta.find(x=>x.id==g.yer);if(p&&!g.sic){g.sic=p.sicil;g.ad=p.ad;g.asil=p.asil}if(n&&!g.yad)g.yad=n.ad})}delete S.ygrup;S.nokta.forEach(n=>{n.ozel=!!n.ozel;if(n.asg===undefined)n.asg=n.ozel?0:Math.min(1,n.g);if(typeof n.yg!="string")n.yg=""});S.gorev=S.gorev||[];S.dgec=S.dgec||[];if(S.dgec.some(r=>r.yeni=="Aktif")){S.dgec=S.dgec.filter(r=>r.yeni!="Aktif");S.dgec.forEach((r,i)=>r.no=i+1)}S.personel.forEach(p=>{if(p.asil===undefined)p.asil=p.sabit===undefined?null:p.sabit;if(!p.sicil)p.sicil=String(p.id);if(!p.durum)p.durum="Aktif"})}
+norm();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const add=(s,n)=>{const d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const pname=id=>(S.personel.find(p=>p.id==id)||{ad:"?"}).ad;
+const nname=id=>(S.nokta.find(n=>n.id==id)||{ad:"-"}).ad;
+const gname=id=>(S.grup.find(g=>g.id==id)||{ad:"-"}).ad;
+const byOnc=()=>[...S.nokta].sort((a,b)=>a.onc-b.onc||a.id-b.id);
+const opts=(l,none)=>(none?'<option value="">(Yok)</option>':"")+l.map(x=>`<option value="${x.id}">${esc(x.ad)}</option>`).join("");
+
+/* ---- Giriş / yetki (Firebase Authentication) ---- */
+// Hangi rol hangi sekmeleri görür (0 Plan, 1 Noktalar, 2 Personel, 3 İzin/Rapor, 4 Gruplar, 5 Yedek, 6 Şifreler)
+const ACCESS={yonetici:[0,1,2,4,5,6,7,8],alt:[0,1,2,4,7,8],kullanici:[0,2,7,8]};
+let OT=null,rol="yonetici",fail=0,kilit=0;
+// Ekranda rol/group seçilir; Firebase hesabının e-postası bu eşlemeden bulunur.
+const EPOSTA=k=>k=="yonetici"?"yonetici@plan.local":k=="alt"?"altyonetici@plan.local":(k.match(/^g(\d+)$/)?["grup",k.slice(1),"@plan.local"].join(""):"");
+const KEY_FROM_MAIL=ep=>ep=="yonetici@plan.local"?"yonetici":ep=="altyonetici@plan.local"?"alt":((/^grup(\d+)@/.exec(ep||"")||[])[1]?"g"+RegExp.$1:"");
+const HESAP=()=>[["yonetici","Yönetici",EPOSTA("yonetici")],["alt","Alt yönetici",EPOSTA("alt")],...S.grup.map(g=>["g"+g.id,"Kullanıcı · "+g.ad,EPOSTA("g"+g.id)])];
+function setRol(r){
+  rol=r;document.querySelectorAll("#seg button").forEach(b=>b.classList.toggle("on",b.dataset.r==r));
+  $("lgw").style.display=r=="kullanici"?"":"none";$("lerr").textContent="";$("lp").value="";$("lp").focus();
+}
+async function girisYap(){
+  const key=rol=="kullanici"?"g"+$("lg").value:rol,e=$("lerr");
+  if(Date.now()<kilit)return e.textContent="Çok fazla hatalı deneme. "+Math.ceil((kilit-Date.now())/1000)+" sn bekleyin.";
+  e.textContent="";
+  try{
+    const u=(await fbAuth.signInWithEmailAndPassword(EPOSTA(key),$("lp").value)).user;
+    const k=KEY_FROM_MAIL(u.email);
+    if(k!==key){await fbAuth.signOut();fail=0;return e.textContent="Bu hesap seçtiğiniz rol/grup ile eşleşmiyor."}
+    fail=0;OT={rol:k=="yonetici"?"yonetici":k=="alt"?"alt":"kullanici",grup:/^g(\d+)$/.test(k)?+k.slice(1):null};
+    try{sessionStorage.setItem("ppses",JSON.stringify(OT))}catch(err){}
+  }catch(err){
+    fail++;if(fail>=5){fail=0;kilit=Date.now()+30000;return e.textContent="Çok fazla hatalı deneme. 30 sn bekleyin."}
+    e.textContent=["auth/invalid-credential","auth/wrong-password","auth/user-not-found"].includes(err.code)?"Şifre hatalı.":(err.message||"Giriş başarısız.");
+  }
+}
+function oturumAc(){try{sessionStorage.setItem("ppses",JSON.stringify(OT))}catch(e){}}
+async function basla(){
+  $("login").classList.add("off");$("lp").value="";
+  const r=OT.rol;
+  $("who").textContent=r=="yonetici"?"Yönetici":r=="alt"?"Alt yönetici":"Kullanıcı · "+gname(OT.grup);
+  TABS.forEach((_,i)=>$("t"+i).style.display=ACCESS[r].includes(i)?"":"none");
+  try{await veriYukle();izlemeBaslat()}catch(e){alert("Sunucudan veri alınamadı: "+(e.message||e))}
+  tab(0);
+}
+function cikis(){
+  izlemeDurdur();OT=null;try{sessionStorage.removeItem("ppses")}catch(e){}
+  $("login").classList.remove("off");setRol("yonetici");fbAuth.signOut();
+}
+async function authBaslat(){
+  $("lg").innerHTML=opts(S.grup);
+  ["lp"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key=="Enter")girisYap()}));
+  fbAuth.onAuthStateChanged(async user=>{
+    if(user){
+      const key=KEY_FROM_MAIL(user.email);
+      if(!key){await fbAuth.signOut();return}
+      let o=null;try{o=JSON.parse(sessionStorage.getItem("ppses"))}catch(e){}
+      OT=o&&ACCESS[o.rol]?o:{rol:key=="yonetici"?"yonetici":key=="alt"?"alt":"kullanici",grup:/^g(\d+)$/.test(key)?+key.slice(1):null};
+      oturumAc();await basla();
+    }else{
+      izlemeDurdur();OT=null;$("login").classList.remove("off");synMesaj("");
+      setRol("yonetici");
+    }
+  });
+}
+function renderSif(){
+  $("sft").innerHTML=HESAP().map(([k,ad,ep])=>`<tr><td>${esc(ad)}</td><td>${esc(ep)}</td><td>${k=="yonetici"||k=="alt"||/^g\d$/.test(k)?"Firebase Authentication":"-"}</td></tr>`).join("");
+}
+async function sifDegistir(){
+  const a=$("s1").value,b=$("s2").value,e=$("serr");e.textContent="";
+  if(a.length<6||b.length<6)return e.textContent="Şifre en az 6 karakter olmalı.";
+  if(a!==b)return e.textContent="Şifreler aynı değil.";
+  const u=fbAuth.currentUser;if(!u)return e.textContent="Önce giriş yapın.";
+  try{
+    const c=firebase.auth.EmailAuthProvider.credential(u.email,a);
+    await u.reauthenticateWithCredential(c);await u.updatePassword(b);
+    $("s1").value=$("s2").value="";e.textContent="";alert("Şifreniz değiştirildi.");
+  }catch(err){e.textContent=["auth/invalid-credential","auth/wrong-password"].includes(err.code)?"Mevcut şifre hatalı.":(err.message||"Şifre değiştirilemedi.")}
+}
+
+/* ---- Tarih yardımcıları (gg.aa.yyyy) ---- */
+const fmt=s=>s?s.slice(8,10)+"."+s.slice(5,7)+"."+s.slice(0,4):"";
+function parseD(t){
+  const m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec((t||"").trim());if(!m)return "";
+  const iso=m[3]+"-"+m[2]+"-"+m[1],d=new Date(iso+"T00:00:00Z");
+  return isNaN(d)||d.toISOString().slice(0,10)!==iso?"":iso;
+}
+const getD=id=>parseD($(id).value),setD=(id,iso)=>{$(id).value=fmt(iso)};
+/* Tarih alanları yazılmaz; tıklayınca takvim açılır, değer gg.aa.yyyy olarak gösterilir */
+const ndp=document.createElement("input");ndp.type="date";ndp.tabIndex=-1;
+ndp.style.cssText="position:fixed;opacity:0;pointer-events:none;z-index:99;border:0;padding:0";document.body.appendChild(ndp);
+let ndpHedef=null;
+function takvim(el){
+  ndpHedef=el;const r=el.getBoundingClientRect();
+  Object.assign(ndp.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"});
+  ndp.value=parseD(el.value)||"";
+  try{ndp.showPicker()}catch(e){ndp.focus();ndp.click()}
+}
+ndp.addEventListener("change",()=>{
+  if(!ndpHedef)return;
+  ndpHedef.value=ndp.value?fmt(ndp.value):"";ndpHedef.dispatchEvent(new Event("change",{bubbles:true}));ndpHedef=null;
+});
+document.addEventListener("click",e=>{if(e.target.classList&&e.target.classList.contains("dt"))takvim(e.target)});
+document.addEventListener("keydown",e=>{
+  const t=e.target;if(!t.classList||!t.classList.contains("dt"))return;
+  if(e.key=="Backspace"||e.key=="Delete"){e.preventDefault();t.value="";t.dispatchEvent(new Event("change",{bubbles:true}))}
+  else if(e.key==" "||e.key=="ArrowDown"){e.preventDefault();takvim(t)}
+});
+
+/* ---- Durum geçmişi ---- */
+function durumDegis(pid,yeni,bas,bit){
+  const p=S.personel.find(x=>x.id==pid);if(!p)return "Personel bulunamadı.";
+  if(p.durum==yeni)return "Personel zaten “"+yeni+"” durumunda.";
+  if(!bas)return "Tarih seçilmedi.";
+  if(bit&&bit<bas)return "Bitiş tarihi başlangıçtan önce olamaz.";
+  const acik=[...S.dgec].reverse().find(r=>r.pid==pid&&!r.iptal&&!r.bit);
+  if(acik&&bas<acik.bas)return "Başlangıç tarihi, önceki kaydın başlangıcından ("+fmt(acik.bas)+") önce olamaz.";
+  let kap=null;if(acik){kap={id:acik.id,bit:acik.bit};const g=add(bas,-1);acik.bit=g<acik.bas?acik.bas:g}
+  if(yeni!="Aktif")S.dgec.push({id:S.seq++,no:S.dgec.length+1,pid,grup:p.grup,sic:p.sicil,ad:p.ad,onc:p.durum,yeni,bas,bit:bit||"",kap});
+  p.durum=yeni;if(yeni=="Aktif")SM=donus(p,bas);save();return null;
+}
+function durumIptal(id){
+  const r=S.dgec.find(x=>x.id==id);if(!r||r.iptal||!yetkiG(r.pid))return "";
+  const p=S.personel.find(x=>x.id==r.pid);let m="";
+  r.iptal=true;r.iptalT=today();
+  if(!r.bit){   // personelin şu anki durumuydu: önceki duruma döner
+    if(r.kap){const o=S.dgec.find(x=>x.id==r.kap.id);if(o&&!o.iptal)o.bit=r.kap.bit}   // bu kaydın kapattığı önceki durum yeniden açılır
+    if(p&&p.durum==r.yeni){p.durum=r.onc;if(p.durum=="Aktif")m=donus(p,today())}
+  }
+  save();return m;
+}
+function durumIptalOnay(id){
+  if(!confirm("Bu durum kaydı iptal edilsin mi? Kayıt geçmişte İPTAL EDİLDİ olarak kalır; durum hâlâ devam ediyorsa personel önceki durumuna döner."))return;
+  const m=durumIptal(id);render();if(m)alert(m);
+}
+let hDuz=null;
+function hKaydet(id){
+  const r=S.dgec.find(x=>x.id==id),b=parseD($("hb").value),t=$("hb2").value.trim(),e=t?parseD(t):"";
+  if(!r||!yetkiG(r.pid))return;
+  if(!b)return alert("Başlangıç tarihi gg.aa.yyyy biçiminde olmalı.");
+  if(t&&!e)return alert("Bitiş tarihi gg.aa.yyyy biçiminde olmalı.");
+  if(e&&e<b)return alert("Bitiş tarihi başlangıçtan önce olamaz.");
+  r.bas=b;r.bit=e;hDuz=null;save();renderH();
+}
+function renderH(){
+  const q=$("hq").value.trim().toLocaleLowerCase("tr"),fy=$("hfy").value,fd=$("hfd").value,gs=kullanici()?OT.grup:(+$("hgs").value||0);
+  const L=[...S.dgec].reverse().map(r=>{const p=S.personel.find(x=>x.id==r.pid);return {r,sic:p?p.sicil:(r.sic||""),ad:p?p.ad:(r.ad||"")+" (silinmiş)",grup:p?p.grup:r.grup}})
+    .filter(x=>(!gs||x.grup==gs)&&(!fy||x.r.yeni==fy)&&(!fd||(x.r.iptal?"İPTAL EDİLDİ":x.r.bit?"TAMAMLANDI":"DEVAM EDİYOR")==fd)&&(!q||(x.sic+" "+x.ad).toLocaleLowerCase("tr").includes(q)));
+  const tum=gs?S.dgec.filter(r=>{const p=S.personel.find(x=>x.id==r.pid);return (p?p.grup:r.grup)==gs}).length:S.dgec.length;
+  $("hsay").textContent=L.length+" kayıt gösteriliyor · toplam "+tum+" kayıt";
+  $("ht").innerHTML=L.map(({r,sic,ad,grup})=>{
+    const ed=hDuz==r.id&&!r.iptal,dur=r.iptal?'<span style="color:var(--mut)">İPTAL EDİLDİ</span>':r.bit?'<span class="ok">TAMAMLANDI</span>':"<b>DEVAM EDİYOR</b>";
+    return `<tr><td>${r.no}</td><td>${esc(sic)}</td><td>${esc(ad)}</td><td>${esc(gname(grup))}</td><td>${esc(r.onc)}</td><td>${esc(r.yeni)}</td>`+
+      (ed?`<td><input class="dt" id="hb" value="${fmt(r.bas)}" readonly></td><td><input class="dt" id="hb2" value="${fmt(r.bit)}" readonly placeholder="Tarih seçin"></td>`
+         :`<td>${fmt(r.bas)}</td><td>${r.bit?fmt(r.bit):"-"}</td>`)+
+      `<td>${dur}</td><td>${ed?`<button class="b" onclick="hKaydet(${r.id})">Kaydet</button> <button class="g" onclick="hDuz=null;renderH()">Vazgeç</button>`
+         :(r.iptal?"-":`<button class="g" onclick="hDuz=${r.id};renderH()">Tarihleri düzenle</button> <button class="g" onclick="durumIptalOnay(${r.id})">İptal et</button>`)}</td></tr>`}).join("");
+}
+
+/* ---- Kim nerede (asıl / geçici görev ve duruma göre, tarihe bağlı) ---- */
+const gorevAt=(pid,d)=>S.gorev.find(x=>x.pid==pid&&!x.iptal&&x.bas<=d&&(!x.bit||d<=x.bit));
+const yerAt=(p,d)=>{const g=gorevAt(p.id,d);return g?g.yer:p.asil};
+const musait=(p,d)=>!S.dgec.some(r=>r.pid==p.id&&!r.iptal&&r.yeni!="Aktif"&&r.bas<=d&&(!r.bit||d<=r.bit))&&!(d==today()&&p.durum!="Aktif");
+const kisiler=(nid,gid,d)=>S.personel.filter(p=>p.grup==gid&&musait(p,d)&&yerAt(p,d)==nid)
+  .sort((a,b)=>(a.asil==nid?0:1)-(b.asil==nid?0:1)||String(a.sicil).localeCompare(String(b.sicil),"tr",{numeric:true}));
+// Plan sayfasındaki kırmızı hücre kuralının aynısı: boşluk varsa ve özel güvenlik /
+// yakın grupta çalışacak personel gibi bir yumuşatma yoksa nokta kırmızı olur.
+const kirmiziOlur=(nid,gid,d)=>{
+  const n=S.nokta.find(x=>x.id==nid);if(!n)return false;
+  if(kisiler(nid,gid,d).length>=n.asg)return false;   // asgari karşılanıyorsa kırmızı değil
+  if(n.ozel)return false;
+  if(n.yg){const uy=new Set(S.nokta.filter(x=>x.yg==n.yg).map(x=>x.id));if(S.nokta.filter(x=>x.yg==n.yg).some(x=>kisiler(x.id,gid,d).length>0))return false}
+  return true;
+};
+// Asıl personel göreve dönünce, o noktaya gelmiş fazla geçici görevliyi kendi noktasına döndürür
+let SM="";
+function donus(p,d){
+  const n=S.nokta.find(x=>x.id==p.asil);if(!n)return "";
+  const l=kisiler(n.id,p.grup,d),fazla=l.length-n.g;if(fazla<=0)return "";
+  const ad=l.map(q=>({q,g:gorevAt(q.id,d)})).filter(x=>x.g&&x.g.yer==n.id).sort((a,b)=>a.g.bas<b.g.bas?-1:1).slice(0,fazla);
+  ad.forEach(x=>{const e=add(d,-1);x.g.bit=e<x.g.bas?x.g.bas:e});
+  return ad.length?"Asıl personel göreve döndüğü için geçici görevli "+ad.map(x=>x.q.ad).join(", ")+" kendi noktasına döndürüldü ("+n.ad+" noktasından).":"";
+}
+
+/* ---- Geçici görevlendirme (Plan sayfasından) ---- */
+let gbek=null;
+const gAcik=pid=>[...S.gorev].reverse().find(x=>x.pid==pid&&!x.iptal&&(!x.bit||x.bit>=today()));
+function gAc(pid,nid){
+  const p=S.personel.find(x=>x.id==pid),acik=gAcik(pid);gbek={pid,nid};
+  $("gmsg").textContent=p.sicil+" · "+p.ad+" — şu an: "+nname(nid)+" · asıl görev yeri: "+(p.asil?nname(p.asil):"-")+(acik?" · geçici görev: "+nname(acik.yer)+" ("+fmt(acik.bas)+(acik.bas>today()?" tarihinden itibaren, henüz başlamadı)":" tarihinden beri)"):"");
+  $("gy").innerHTML=(acik?(acik.bas<=today()?'<option value="0">Geçici görevi bitir (asıl yerine dön)</option>':"")+'<option value="-1">Geçici görevlendirmeyi iptal et (hiç yapılmamış say)</option>':"")+[...S.nokta].filter(n=>n.id!=nid).sort((a,b)=>a.ad.localeCompare(b.ad,"tr")).map(n=>`<option value="${n.id}">${esc(n.ad)}</option>`).join("");
+  $("gb").value="";$("ge").value="";$("gerr").textContent="";gSec();$("gdlg").classList.remove("off");
+}
+function gSec(){const v=$("gy").value;$("gbw").style.display=v=="0"||v=="-1"?"none":"";$("gew").style.display=v=="-1"?"none":"";$("gelab").textContent=v=="0"?"Bitiş tarihi":"Bitiş tarihi (isteğe bağlı)"}
+function gIptalEt(id){
+  const r=S.gorev.find(x=>x.id==id);if(!r||r.iptal||!yetkiG(r.pid))return;
+  r.iptal=true;r.iptalT=today();
+  if(r.kap){const o=S.gorev.find(x=>x.id==r.kap.id);if(o&&!o.iptal)o.bit=r.kap.bit}  // bu görevlendirmenin kapattığı önceki görev yeniden açılır
+  save();render();
+}
+function gIptalOnay(id){if(confirm("Bu geçici görevlendirme iptal edilsin mi? Kayıt geçmişte İPTAL EDİLDİ olarak kalır; görev günü ve plana etkisi kalkar."))gIptalEt(id)}
+function gIptal(){gbek=null;$("gdlg").classList.add("off")}
+function gKaydet(){
+  const e=$("gerr"),pid=gbek.pid,p=S.personel.find(x=>x.id==pid),yer=+$("gy").value,tb=$("ge").value.trim(),bit=tb?parseD(tb):"",acik=gAcik(pid);
+  if(yer==-1){if(!acik)return;gIptalOnay(acik.id);gIptal();return}
+  if(tb&&!bit)return e.textContent="Bitiş tarihi gg.aa.yyyy biçiminde olmalı.";
+  if(yer==0){
+    if(!bit)return e.textContent="Bitiş tarihini girin.";
+    if(bit<acik.bas)return e.textContent="Bitiş tarihi başlangıçtan ("+fmt(acik.bas)+") önce olamaz.";
+    acik.bit=bit;
+  }else{
+    const bas=getD("gb");
+    if(!bas)return e.textContent="Başlangıç tarihini gg.aa.yyyy biçiminde girin.";
+    if(bit&&bit<bas)return e.textContent="Bitiş tarihi başlangıçtan önce olamaz.";
+    if(acik&&bas<=acik.bas)return e.textContent="Başlangıç tarihi, mevcut görevin başlangıcından ("+fmt(acik.bas)+") sonra olmalı.";
+    const eski=S.gorev,sim=eski.map(x=>({...x}));
+    if(acik){const a=sim.find(x=>x.id==acik.id);if(a){const son=add(bas,-1);a.bit=son<a.bas?a.bas:son}}
+    sim.push({id:-1,no:0,pid,sic:p.sicil,ad:p.ad,asil:p.asil,yer,yad:nname(yer),bas,bit:bit||"",kap:acik?{id:acik.id,bit:acik.bit}:null});
+    S.gorev=sim;
+    let engel="";
+    const nk=S.nokta.find(x=>x.id==gbek.nid);
+    try{if(kirmiziOlur(gbek.nid,p.grup,bas))engel="Bu personel alınırsa "+nname(gbek.nid)+" noktası asgari personel sayısının ("+(nk?nk.asg:0)+") altına düşer; geçici görevlendirmeye izin verilmiyor."}finally{S.gorev=eski}
+    if(engel)return e.textContent=engel;
+    const kap=acik?{id:acik.id,bit:acik.bit}:null;
+    if(acik){const son=add(bas,-1);acik.bit=son<acik.bas?acik.bas:son}
+    S.gorev.push({id:S.seq++,no:Math.max(0,...S.gorev.map(x=>x.no||0))+1,pid,grup:p.grup,sic:p.sicil,ad:p.ad,asil:p.asil,yer,yad:nname(yer),bas,bit:bit||"",kap});
+  }
+  save();gIptal();render();
+}
+
+/* ---- Görevlendirme geçmişi ---- */
+let kDuz=null;
+function kGun(r){if(r.iptal)return 0;const t=today();if(r.bas>t)return 0;const e=r.bit&&r.bit<t?r.bit:t;return Math.round((new Date(e+"T00:00:00Z")-new Date(r.bas+"T00:00:00Z"))/864e5)+1}
+function kKaydet(id){
+  const r=S.gorev.find(x=>x.id==id),b=parseD($("kb").value),t=$("kb2").value.trim(),e=t?parseD(t):"";
+  if(!r||!yetkiG(r.pid))return;
+  if(!b)return alert("Başlangıç tarihini seçin.");
+  if(e&&e<b)return alert("Bitiş tarihi başlangıçtan önce olamaz.");
+  r.bas=b;r.bit=e;kDuz=null;save();render();
+}
+function renderK(){
+  const q=$("kq").value.trim().toLocaleLowerCase("tr"),fy=$("kfy").value,fd=$("kfd").value,gs=kullanici()?OT.grup:(+$("kgs").value||0);
+  const L=[...S.gorev].reverse().map(r=>{
+    const p=S.personel.find(x=>x.id==r.pid),n=S.nokta.find(x=>x.id==r.yer),a=p?p.asil:r.asil;
+    return {r,sic:p?p.sicil:(r.sic||""),ad:p?p.ad:(r.ad||"")+" (silinmiş)",grup:p?p.grup:r.grup,asil:a?nname(a):"-",yer:n?n.ad:(r.yad||"-")+" (silinmiş)",bitti:!!(r.bit&&r.bit<today())}})
+    .filter(x=>(!gs||x.grup==gs)&&(!fy||x.r.yer==fy)&&(!fd||(x.r.iptal?"İPTAL EDİLDİ":x.bitti?"TAMAMLANDI":"DEVAM EDİYOR")==fd)&&(!q||(x.sic+" "+x.ad).toLocaleLowerCase("tr").includes(q)));
+  const tum=gs?S.gorev.filter(r=>{const p=S.personel.find(x=>x.id==r.pid);return (p?p.grup:r.grup)==gs}).length:S.gorev.length;
+  $("ksay").textContent=L.length+" kayıt gösteriliyor · toplam "+tum+" kayıt";
+  $("kt").innerHTML=L.map(({r,sic,ad,grup,asil,yer,bitti})=>{
+    const ed=kDuz==r.id&&!r.iptal,dur=r.iptal?'<span style="color:var(--mut)">İPTAL EDİLDİ</span>':bitti?'<span class="ok">TAMAMLANDI</span>':"<b>DEVAM EDİYOR</b>";
+    return `<tr><td>${r.no}</td><td>${esc(sic)}</td><td>${esc(ad)}</td><td>${esc(gname(grup))}</td><td>${esc(asil)}</td><td>${esc(yer)}</td>`+
+      (ed?`<td><input class="dt" id="kb" value="${fmt(r.bas)}" readonly></td><td><input class="dt" id="kb2" value="${fmt(r.bit)}" readonly placeholder="Tarih seçin"></td>`
+         :`<td>${fmt(r.bas)}</td><td>${r.bit?fmt(r.bit):"-"}</td>`)+
+      `<td>${kGun(r)}</td><td>${dur}</td><td>${ed?`<button class="b" onclick="kKaydet(${r.id})">Kaydet</button> <button class="g" onclick="kDuz=null;renderK()">Vazgeç</button>`
+         :(r.iptal?"-":`<button class="g" onclick="kDuz=${r.id};renderK()">Tarihleri düzenle</button> <button class="g" onclick="gIptalOnay(${r.id})">İptal et</button>`)}</td></tr>`}).join("")||'<tr><td colspan="11">Henüz geçici görevlendirme kaydı yok.</td></tr>';
+}
+
+/* ---- Noktalar ---- */
+let nDuz=null;
+function savN(){
+  const ad=$("nad").value.trim(),g=+$("ng").value,a=+$("nasg").value;
+  if(!ad)return alert("Nokta adı boş olamaz.");
+  if(!(g>=1))return alert("Normal personel sayısı en az 1 olmalı.");
+  if(!(a>=0&&a<=g))return alert("Asgari personel sayısı 0 ile normal personel sayısı arasında olmalı.");
+  if(S.nokta.some(n=>n.ad.toLocaleLowerCase("tr")==ad.toLocaleLowerCase("tr")&&n.id!=nDuz))return alert("Bu isimde bir nokta zaten var.");
+  const v={ad,g,asg:a,ozel:$("nozel").value=="1",yg:$("nyg").value.trim()};
+  if(nDuz)Object.assign(S.nokta.find(n=>n.id==nDuz),v);else S.nokta.push({id:S.seq++,onc:1,...v});
+  nIptal();save();render();
+}
+function nOzel(){if($("nozel").value=="1")$("nasg").value=0}
+function nDuzenle(id){
+  const n=S.nokta.find(x=>x.id==id);nDuz=id;
+  $("nad").value=n.ad;$("ng").value=n.g;$("nasg").value=n.asg;$("nozel").value=n.ozel?"1":"0";$("nyg").value=n.yg||"";
+  $("nkay").textContent="Kaydet";$("niptal").style.display="";$("nad").focus();
+}
+function nIptal(){nDuz=null;$("nad").value="";$("ng").value=1;$("nasg").value=1;$("nozel").value="0";$("nyg").value="";$("nkay").textContent="Ekle";$("niptal").style.display="none"}
+function renderN(){
+  $("ygl").innerHTML=[...new Set(S.nokta.map(n=>n.yg).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join("");
+  const q=$("nq").value.trim().toLocaleLowerCase("tr"),f=$("nf").value;
+  const L=[...S.nokta].sort((a,b)=>a.ad.localeCompare(b.ad,"tr")).filter(n=>(!q||n.ad.toLocaleLowerCase("tr").includes(q))&&(f==""||(f=="ozel"&&n.ozel)||(f=="yg"&&n.yg)));
+  $("nsay").textContent=S.nokta.length+" nokta · her grup için toplam normal personel "+S.nokta.reduce((t,n)=>t+n.g,0)+", asgari "+S.nokta.reduce((t,n)=>t+n.asg,0)+" · "+L.length+" kayıt gösteriliyor";
+  $("nh").innerHTML='<tr><th>Nokta</th><th>Özel Güvenlik</th><th>Yakın Nokta Grubu</th><th>Normal Personel Sayısı</th><th>Asgari Personel Sayısı</th><th></th></tr>';
+  $("nt").innerHTML=L.map(n=>`<tr><td>${esc(n.ad)}</td><td>${n.ozel?"Var":"-"}</td><td>${n.yg?esc(n.yg):"-"}</td><td>${n.g}</td><td>${n.asg}</td><td><button class="g" onclick="nDuzenle(${n.id})">Düzenle</button> <button class="x" title="Sil" onclick="del('nokta',${n.id})">✕</button></td></tr>`).join("");
+}
+
+/* ---- Personel ---- */
+const kullanici=()=>!!(OT&&OT.rol=="kullanici");
+const yetkiG=pid=>{const p=S.personel.find(x=>x.id==pid);return !kullanici()||!!(p&&p.grup==OT.grup)};
+const DURUMLAR=["Aktif","Senelik İzin","Rapor","Refakat İzni","Mazeret İzni","Hastane Yatış","Ek Görevli","Dış Görevli","Atış Eğitimi - Kurs"];
+const gecici=pid=>S.gorev.find(g=>g.pid==pid&&!g.iptal&&g.bas<=today()&&(!g.bit||today()<=g.bit));
+const gunSay=pid=>S.gorev.filter(g=>g.pid==pid&&!g.iptal&&g.bas<=today()).reduce((t,g)=>{const e=g.bit&&g.bit<today()?g.bit:today();return t+Math.round((new Date(e+"T00:00:00Z")-new Date(g.bas+"T00:00:00Z"))/864e5)+1},0);
+const fiili=p=>{const g=gecici(p.id);return g?g.yer:p.asil};
+let pDuz=null;
+function savP(){
+  const sic=$("psic").value.trim(),ad=$("pad").value.trim();
+  if(!sic||!ad)return alert("Sicil ve adı soyadı boş olamaz.");
+  if(S.personel.some(p=>p.sicil==sic&&p.id!=pDuz))return alert("Bu sicil numarası zaten kayıtlı.");
+  const v={sicil:sic,ad,durum:$("pdur").value,asil:$("pas").value?+$("pas").value:null,grup:kullanici()?OT.grup:+$("pgr").value};
+  let sor=null;
+  if(pDuz){if(!yetkiG(pDuz))return;const {durum,...rest}=v,k=S.personel.find(p=>p.id==pDuz);Object.assign(k,rest);if(durum!=k.durum)sor=[pDuz,durum]}
+  else{const {durum,...rest}=v,id=S.seq++;S.personel.push({id,...rest,durum:"Aktif"});if(durum!="Aktif")sor=[id,durum]}
+  pIptal();save();render();if(sor)dAc(sor[0],sor[1]);
+}
+function pDuzenle(id){if(!yetkiG(id))return;
+  const p=S.personel.find(x=>x.id==id);pDuz=id;
+  $("psic").value=p.sicil;$("pad").value=p.ad;$("pdur").value=p.durum;$("pas").value=p.asil||"";$("pgr").value=p.grup;
+  $("pkay").textContent="Kaydet";$("piptal").style.display="";$("psic").focus();
+}
+function pIptal(){pDuz=null;$("psic").value="";$("pad").value="";$("pkay").textContent="Ekle";$("piptal").style.display="none"}
+let bek=null;
+function pDurum(id,v){if(!yetkiG(id)){renderP();return}const p=S.personel.find(x=>x.id==id);if(!p||p.durum==v){renderP();return}dAc(id,v)}
+function dAc(id,v){
+  const p=S.personel.find(x=>x.id==id);bek={id,v};
+  $("dmsg").textContent=p.sicil+" · "+p.ad+": "+p.durum+" → "+v;
+  $("dlab").textContent=v=="Aktif"?"Göreve dönüş tarihi":"Başlangıç tarihi";
+  $("dgew").style.display=v=="Aktif"?"none":"";
+  $("dd").value="";$("dd2").value="";$("derr").textContent="";$("dlg").classList.remove("off");$("dd").focus();
+}
+function dIptal(){bek=null;$("dlg").classList.add("off");renderP()}
+function dOnay(){
+  const bas=getD("dd"),t=$("dd2").value.trim(),bit=t?parseD(t):"";
+  if(!bas)return $("derr").textContent="Tarihi gg.aa.yyyy biçiminde girin.";
+  if(t&&!bit)return $("derr").textContent="Bitiş tarihi gg.aa.yyyy biçiminde olmalı.";
+  const e=durumDegis(bek.id,bek.v,bas,bek.v=="Aktif"?"":bit);if(e)return $("derr").textContent=e;
+  bek=null;$("dlg").classList.add("off");const m=SM;SM="";render();if(m)alert(m);
+}
+["dd","dd2"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key=="Enter")dOnay()}));
+function renderP(){
+  const q=$("pq").value.trim().toLocaleLowerCase("tr"),f=$("pf").value,gs=kullanici()?OT.grup:(+$("pgs").value||0),ks=S.personel.filter(p=>!gs||p.grup==gs);
+  const L=[...ks].sort((a,b)=>String(a.sicil).localeCompare(String(b.sicil),"tr",{numeric:true})).filter(p=>(!f||p.durum==f)&&(!q||(p.sicil+" "+p.ad).toLocaleLowerCase("tr").includes(q)));
+  $("psay").textContent=L.length+" kayıt gösteriliyor · toplam "+ks.length+" personel, "+ks.filter(p=>p.durum=="Aktif").length+" aktif";
+  $("ppt").innerHTML=L.map(p=>{const g=gecici(p.id),n=gunSay(p.id);
+    return `<tr><td>${esc(p.sicil)}</td><td>${esc(p.ad)}</td><td><select onchange="pDurum(${p.id},this.value)">${DURUMLAR.map(d=>`<option${d==p.durum?" selected":""}>${d}</option>`).join("")}</select></td><td>${p.asil?esc(nname(p.asil)):"-"}</td><td>${g?esc(nname(g.yer)):"-"}</td><td>${n||"-"}</td><td>${esc(gname(p.grup))}</td><td><button class="g" onclick="pDuzenle(${p.id})">Düzenle</button> ${kullanici()?"":`<button class="x" title="Sil" onclick="del('personel',${p.id})">✕</button>`}</td></tr>`}).join("");
+}
+
+const TABS=["Plan","Noktalar","Personel","İzin / Rapor","Gruplar","Yedek","Şifreler","Durum Geçmişi","Görevlendirme Geçmişi"];
+TABS.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>tab(i);b.id="t"+i;$("tabs").appendChild(b)});
+$("tabs").insertBefore($("t7"),$("t3"));$("tabs").insertBefore($("t8"),$("t3"));
+function tab(i){TABS.forEach((_,k)=>{$("s"+k).classList.toggle("on",k==i);$("t"+k).classList.toggle("on",k==i)});render()}
+
+function kay(n){const s=getD("gor");if(s){setD("gor",add(s,n));goster()}}
+function goster(){
+  const s=getD("gor"),g=+$("gs").value;if(!s||!g)return;
+  let h="",sira=0,eks=0,en=0;const uz=[];
+  const satir=(n,cls)=>{
+    const rows=kisiler(n.id,g,s).map(p=>({pid:p.id})),names=rows.map(a=>pname(a.pid));
+    const e=Math.max(0,n.g-names.length);eks+=e;if(e)en++;
+    if(Math.max(n.g,names.length)>5)uz.push(n.ad);
+    let c="";for(let i=0;i<5;i++){const a=rows[i],gc=a&&S.gorev.some(x=>x.pid==a.pid&&!x.iptal&&x.yer==n.id&&x.bas<=s&&(!x.bit||s<=x.bit));
+      c+=`<td class="${i<n.g&&!a?((n.ozel||(n.yg&&yt[n.yg]>0)||rows.length>=n.asg)?"warn":"bad"):""}${a?" tk":""}"${a?` onclick="gAc(${a.pid},${n.id})" title="Geçici görev gün sayısı: ${gunSay(a.pid)} · geçici görevlendirme için tıklayın"`:""}>${a?esc(pname(a.pid))+` <small>(${gc?"geçici · ":""}${gunSay(a.pid)} gün)</small>`:""}</td>`}
+    return {m:names.length,html:`<tr class="${cls}"><td>${++sira}</td><td>${esc(n.ad)}${n.ozel?" <small>(özel güvenlik)</small>":""}</td>${c}</tr>`};
+  };
+  const sirali=[...S.nokta].sort((a,b)=>a.ad.localeCompare(b.ad,"tr")),yg={};
+  sirali.forEach(n=>{if(n.yg)(yg[n.yg]=yg[n.yg]||[]).push(n)});
+  const yt={};Object.keys(yg).forEach(k=>{yt[k]=yg[k].reduce((t,n)=>t+kisiler(n.id,g,s).length,0)});  // grupta o gün çalışacak personel
+  [...Object.keys(yg).map(k=>({ad:k,uyeler:yg[k]})),...sirali.filter(n=>!n.yg).map(n=>({ad:n.ad,tek:n}))]
+    .sort((a,b)=>a.ad.localeCompare(b.ad,"tr")).forEach(o=>{
+      if(o.tek){h+=satir(o.tek,o.tek.ozel?"oz":"").html;return}
+      const sr=o.uyeler.map((n,i)=>satir(n,"gx"+(i==0?" gtop":"")+(i==o.uyeler.length-1?" gend":"")+(n.ozel?" oz":"")));
+      h+=sr.map(x=>x.html).join("");
+    });
+  $("pt").innerHTML=h||'<tr><td colspan="7">Önce nokta ve personel ekleyin.</td></tr>';
+  const gp=S.personel.filter(p=>p.grup==g);
+  const iz=S.dgec.filter(r=>!r.iptal&&r.yeni!="Aktif"&&r.bas<=s&&(!r.bit||s<=r.bit)&&gp.some(p=>p.id==r.pid)),izId=new Set(iz.map(r=>r.pid));
+  const used=new Set(S.nokta.flatMap(n=>kisiler(n.id,g,s).map(p=>p.id)));
+  const bosta=gp.filter(p=>!used.has(p.id)&&!izId.has(p.id)).map(p=>({ad:p.ad,n:gunSay(p.id)}));
+  const gr=S.grup.find(x=>x.id==g);
+  $("info").innerHTML=`<b>${esc(gr.ad)}</b> · ${esc(gr.v)} · ${gp.length} personel<br>`+
+    "<b>Eksik:</b> "+eks+" kişi ("+en+" nokta) · sarı: ihtiyaç eksik ama asgari karşılanıyor · kırmızı: asgari personel de yok<br>"+
+    "<small>Açık mavi satır: özel güvenlikli nokta (personel yoksa da sarı) · çerçeve içindeki satırlar: yakın nokta grubu (sarı: grupta çalışacak en az bir personel var · kırmızı: grupta çalışacak personel kalmadı)</small><br>"+
+    (uz.length?"<b>Uyarı:</b> 5’ten fazla personeli olan nokta(lar): "+esc(uz.join(", "))+" — fazlası bu tabloda gösterilmiyor.<br>":"")+
+    "<b>Görevde olmayanlar (izin, rapor vb.):</b> "+(esc(iz.map(r=>pname(r.pid)+" ("+r.yeni+", "+gunSay(r.pid)+" gün)").join(", "))||"-")+
+    "<br><b>Görevsiz (yedek):</b> "+(esc(bosta.map(x=>x.ad+" ("+x.n+" gün)").join(", "))||"-");
+  const gyf=[...gp].filter(p=>p.durum!="Aktif").sort((a,b)=>String(a.sicil).localeCompare(String(b.sicil),"tr",{numeric:true}));
+  const gunFark=(a,b)=>Math.max(0,Math.round((new Date(b+"T00:00:00Z")-new Date(a+"T00:00:00Z"))/864e5)+1);
+  $("gyfsay").textContent="("+gyf.length+" kişi)";
+  $("gyft").innerHTML=gyf.length?gyf.map((p,i)=>{
+    const r=[...S.dgec].reverse().find(x=>x.pid==p.id&&!x.iptal&&x.yeni==p.durum);
+    let sure="";
+    if(r&&r.bas){const gec=gunFark(r.bas,today()),top=r.bit?gunFark(r.bas,r.bit):0;sure=top?" ("+Math.min(gec,top)+"/"+top+")":" ("+gec+" gün)"}
+    return `<tr><td>${i+1}</td><td>${esc(p.sicil)}</td><td>${esc(p.ad)}</td><td>${p.asil?esc(nname(p.asil)):"-"}</td><td>${esc(p.durum)}${sure}</td></tr>`;
+  }).join(""):'<tr><td colspan="5">Gayrifaal personel yok.</td></tr>';
+}
+function del(k,id){
+  if(k=="nokta"){const c=S.personel.filter(p=>p.asil==id).length;if(!confirm(c?"Bu noktanın "+c+" personeli var; asıl görev yerleri boşalacak. Silinsin mi?":"Bu nokta silinsin mi?"))return;S.atama=S.atama.filter(a=>a.nid!=id);S.gorev.forEach(g=>{if(g.yer==id&&(!g.bit||g.bit>=today()))g.bit=today()});S.personel.forEach(p=>{if(p.asil==id)p.asil=null})}
+  if(k=="personel"){if(kullanici()||!yetkiG(id))return;if(!confirm("Bu personel silinsin mi?"))return;S.dev=S.dev.filter(d=>d.pid!=id);S.atama=S.atama.filter(a=>a.pid!=id)}
+  S[k]=S[k].filter(x=>x.id!=id);save();render();
+}
+function gDeg(id,alan,v){const g=S.grup.find(x=>x.id==id);g[alan]=v.trim()||g[alan];save();render()}
+const X=(k,id)=>`<td><button class="x" title="Sil" onclick="del('${k}',${id})">✕</button></td>`;
+function render(){
+    const keep=(id,html)=>{const v=$(id).value;$(id).innerHTML=html;if(v)$(id).value=v};
+  const grpOpts=kullanici()?opts(S.grup.filter(G=>G.id==OT.grup)):'<option value="">Tüm gruplar</option>'+S.grup.map(G=>`<option value="${G.id}">${esc(G.ad)} (${S.personel.filter(p=>p.grup==G.id).length})</option>`).join("");
+  const personelOpts=kullanici()?grpOpts:'<option value="">Tüm personel ('+S.personel.length+')</option>'+S.grup.map(G=>`<option value="${G.id}">${esc(G.ad)} (${S.personel.filter(p=>p.grup==G.id).length})</option>`).join("");
+  keep("pas",opts(byOnc(),true));keep("pgs",personelOpts);keep("hgs",grpOpts);keep("kgs",grpOpts);keep("kfy",'<option value="">Tüm noktalar</option>'+opts([...S.nokta].sort((a,b)=>a.ad.localeCompare(b.ad,"tr"))));keep("hfy",'<option value="">Tümü</option>'+DURUMLAR.map(d=>`<option>${d}</option>`).join(""));keep("pgr",opts(S.grup));keep("pdur",DURUMLAR.map(d=>`<option>${d}</option>`).join(""));keep("pf",'<option value="">Tümü</option>'+DURUMLAR.map(d=>`<option>${d}</option>`).join(""));keep("gs",opts(S.grup));
+  ["gs","pgs","pgr","hgs","kgs"].forEach(id=>{
+    if(kullanici()){$(id).value=OT.grup;$(id).disabled=true}
+    else{$(id).disabled=false;if(id!="gs"&&id!="pgr")$(id).value=""}
+  });
+  renderSif();
+  renderP();renderH();renderN();renderK();
+    if(!document.activeElement||document.activeElement.className!="gi")
+    $("gt").innerHTML=S.grup.map(g=>`<tr><td><input class="gi" value="${esc(g.ad)}" onchange="gDeg(${g.id},'ad',this.value)"></td><td><input class="gi" value="${esc(g.v)}" onchange="gDeg(${g.id},'v',this.value)"></td></tr>`).join("");
+  goster();
+}
+function indir(ad,metin,tip){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([metin],{type:tip}));a.download=ad;a.click()}
+function csv(){
+  const s=getD("gor");if(!s)return alert("Önce bir gün seçin.");
+  const r=[["Tarih","Grup","Nokta","Personel 1","Personel 2","Personel 3","Personel 4","Personel 5"]];
+  S.grup.filter(G=>!kullanici()||G.id==OT.grup).forEach(G=>[...S.nokta].sort((a,b)=>a.ad.localeCompare(b.ad,"tr")).forEach(n=>{
+    const k=kisiler(n.id,G.id,s).map(p=>p.ad);r.push([fmt(s),G.ad,n.ad,...Array.from({length:5},(_,i)=>k[i]||"")])}));
+  indir("plan_"+fmt(s)+".csv","\ufeff"+r.map(x=>x.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(";")).join("\r\n"),"text/csv");
+}
+function yedek(){indir("personel_planlama_yedek.json",JSON.stringify(S),"application/json")}
+function yukle(inp){
+  const f=inp.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.nokta||!d.personel||!d.grup)throw 0;S=d;norm();save();render();alert("Yedek yüklendi.")}catch(e){alert("Geçersiz yedek dosyası.")}};
+  r.readAsText(f);
+}
+/* Eski sürüm verisini veya hazır örnek seti mevcut veriye zarar vermeden ekler */
+function birlestirVeri(d){
+  if(!d||!Array.isArray(d.nokta)||!Array.isArray(d.personel))return;
+  S.grup=S.grup||[];S.nokta=S.nokta||[];S.personel=S.personel||[];S.gorev=S.gorev||[];S.dgec=S.dgec||[];
+  let seq=Math.max(S.seq||10,...[S.grup,S.nokta,S.personel,S.gorev,S.dgec].flatMap(a=>a.map(x=>Number(x.id)||0)))+1;
+  const nMap=new Map(),pMap=new Map();
+  (d.grup||[]).forEach(g=>{if(!S.grup.some(x=>String(x.id)==String(g.id)))S.grup.push({...g})});
+  (d.nokta||[]).forEach(n=>{
+    const es=S.nokta.find(x=>String(x.ad).toLocaleLowerCase("tr")==String(n.ad).toLocaleLowerCase("tr"));
+    if(es){nMap.set(String(n.id),es.id);return}
+    const y={...n,id:seq++};S.nokta.push(y);nMap.set(String(n.id),y.id);
+  });
+  (d.personel||[]).forEach(p=>{
+    const es=S.personel.find(x=>String(x.sicil)==String(p.sicil));
+    if(es){pMap.set(String(p.id),es.id);return}
+    const y={...p,id:seq++,asil:nMap.has(String(p.asil))?nMap.get(String(p.asil)):(p.asil||null)};
+    S.personel.push(y);pMap.set(String(p.id),y.id);
+  });
+  (d.gorev||[]).forEach(g=>{
+    const y={...g,id:seq++,no:Math.max(0,...S.gorev.map(x=>x.no||0))+1,
+      pid:pMap.has(String(g.pid))?pMap.get(String(g.pid)):g.pid,
+      yer:nMap.has(String(g.yer))?nMap.get(String(g.yer)):g.yer};
+    if(!S.gorev.some(x=>x.pid==y.pid&&x.yer==y.yer&&x.bas==y.bas))S.gorev.push(y);
+  });
+  (d.dgec||[]).forEach(r=>{
+    const y={...r,id:seq++,no:Math.max(0,...S.dgec.map(x=>x.no||0))+1,
+      pid:pMap.has(String(r.pid))?pMap.get(String(r.pid)):r.pid};
+    if(!S.dgec.some(x=>x.pid==y.pid&&x.yeni==y.yeni&&x.bas==y.bas))S.dgec.push(y);
+  });
+  S.seq=seq;
+}
+function eskiVeriyiAktar(){
+  const d=legacyVeri();
+  if(!d||!Array.isArray(d.nokta)||!Array.isArray(d.personel))return alert("Bu tarayıcıda eski veri bulunamadı. Elınızda yedek .json dosyası varsa “Yedeği yükle” ile yükleyebilirsiniz.");
+  if(!confirm("Bu tarayıcıdaki eski veriler mevcut verilere eklenecek. Devam edilsin mi?"))return;
+  birlestirVeri(d);save();render();alert("Eski veriler aktarıldı.");
+}
+function ornekVeriEkle(){
+  const t=today(),gun=n=>add(t,n);
+  const d={
+    grup:[{id:1,ad:"1. Grup",v:"08:00–16:00"},{id:2,ad:"2. Grup",v:"16:00–24:00"},{id:3,ad:"3. Grup",v:"00:00–08:00"}],
+    nokta:[
+      {id:1,ad:"Ana Kapı",g:3,asg:1,ozel:false,yg:"Giriş",onc:1},
+      {id:2,ad:"Yan Kapı",g:2,asg:1,ozel:false,yg:"Giriş",onc:2},
+      {id:3,ad:"Lojman",g:2,asg:1,ozel:false,yg:"",onc:3},
+      {id:4,ad:"Depo",g:2,asg:0,ozel:true,yg:"",onc:4},
+      {id:5,ad:"Kontrol Noktası",g:2,asg:1,ozel:false,yg:"",onc:5}
+    ],
+    personel:[
+      {id:1,sicil:"1001",ad:"Ahmet Yılmaz",durum:"Aktif",asil:1,grup:1},
+      {id:2,sicil:"1002",ad:"Mehmet Kaya",durum:"Aktif",asil:1,grup:2},
+      {id:3,sicil:"1003",ad:"Ali Demir",durum:"Aktif",asil:2,grup:3},
+      {id:4,sicil:"1004",ad:"Hasan Şahin",durum:"Aktif",asil:2,grup:1},
+      {id:5,sicil:"1005",ad:"Emre Çelik",durum:"Rapor",asil:3,grup:2},
+      {id:6,sicil:"1006",ad:"Burak Aydın",durum:"Aktif",asil:3,grup:3},
+      {id:7,sicil:"1007",ad:"Serkan Öztürk",durum:"Aktif",asil:5,grup:1},
+      {id:8,sicil:"1008",ad:"Murat Arslan",durum:"Senelik İzin",asil:5,grup:2},
+      {id:9,sicil:"1009",ad:"Onur Koç",durum:"Aktif",asil:4,grup:3},
+      {id:10,sicil:"1010",ad:"Ercan Kurt",durum:"Aktif",asil:1,grup:1},
+      {id:11,sicil:"1011",ad:"Hakan Doğan",durum:"Refakat İzni",asil:2,grup:2},
+      {id:12,sicil:"1012",ad:"Volkan Aslan",durum:"Aktif",asil:3,grup:3}
+    ],
+    dgec:[
+      {id:1,pid:5,sic:"1005",ad:"Emre Çelik",onc:"Aktif",yeni:"Rapor",bas:gun(-2),bit:gun(7)},
+      {id:2,pid:8,sic:"1008",ad:"Murat Arslan",onc:"Aktif",yeni:"Senelik İzin",bas:gun(-1),bit:gun(9)},
+      {id:3,pid:11,sic:"1011",ad:"Hakan Doğan",onc:"Aktif",yeni:"Refakat İzni",bas:t,bit:""}
+    ],
+    gorev:[
+      {id:1,pid:1,sic:"1001",ad:"Ahmet Yılmaz",asil:1,yer:4,yad:"Depo",bas:gun(1),bit:""}
+    ]
+  };
+  if(!confirm("Örnek nokta ve personel kayıtları mevcut verilere eklenecek. Devam edilsin mi?"))return;
+  birlestirVeri(d);save();render();alert("Örnek veriler eklendi.");
+}
+function sifirla(){if(confirm("Tüm veriler silinecek. Emin misiniz?")){S=bos();save();render()}}
+["gor"].forEach(i=>setD(i,today()));
+authBaslat();
+</script>
+</body>
+</html>
