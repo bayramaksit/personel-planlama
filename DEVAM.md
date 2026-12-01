@@ -1,6 +1,6 @@
 # Personel Planlama — Devam Notu
 
-Son güncelleme: 30.11.2026
+Son güncelleme: 02.12.2026
 
 ## Kullanılacak dosya
 
@@ -98,6 +98,26 @@ service cloud.firestore {
    - Asgari personel sayısı 0 ise 0 normal personel kaydedilebilir; asgari 1 ise “asgari, normal personel sayısından büyük olamaz” uyarısı çıkar.
    - Normal personel 0 olan noktada plan hücreleri renksiz (sarı/kırmızı yok), “Eksik” sayısına katkı yapmaz; nokta tablosunda ve toplamda 0 görünür.
    - Boş, negatif ve ondalık giriş reddedilir.
+10. Excel’den toplu personel aktarma:
+   - Personel sekmesinde “Toplu eklenecek grup”, “Excel’den yapıştırılanları ekle” düğmesi ve çok satırlı `pxveri` alanı var.
+   - Kullanım: Excel’de sicil ve ad sütunlarını seç → kopyala → alana yapıştır → grubu seç → düğmeye bas.
+   - Ayraç: sekme (`\t`) veya noktalı virgül (`;`). İlk satır başlıksa (`Sicil`, `Adı Soyadı`) otomatik atlanır.
+   - Sicil/ad `toLocaleUpperCase("tr")` ile büyütülür; mevcut siciller ve eksik ad satırları atlanır, sonuç sayıları `pxmsg` içinde gösterilir.
+   - Yeni kayıtlar `durum:"Aktif"`, `asil:null`, seçilen grup ile eklenir ve tek `save()` ile Firestore’a yazılır.
+   - Kullanıcı rolünde grup kutusu kendi grubuna kilitlenir; kullanıcı başka gruba ekleyemez.
+11. Plan sayfasında normal kadro yerleri **yeşil çerçeve** ile gösteriliyor:
+   - `i < n.g` olan hücrelere `normal` sınıfı eklenir; CSS `#pt td.normal{box-shadow:inset 0 0 0 2px var(--ok)}`.
+   - Dolu/boş fark etmez: ilk `n.g` hücre çerçeveli; sarı/kırmızı arka plan ve yakın grup çerçevesi korunur.
+   - Normal personel sayısı 0 olan noktada hiçbir hücre çerçevelenmez; fazla personel yeşil alanın dışında kalır.
+   - Plan bilgi satırına “yeşil çerçeveli hücreler: normal personel sayısı kadar olan yerler” açıklaması eklendi.
+12. Noktalar **pasif** duruma alınabiliyor:
+   - Noktalar tablosunda her satırda **Pasif** kutusu ve pasifken görünen **Açıklama** alanı var (`pasif`, `pnot` alanları).
+   - Pasif nokta Plan sayfasında soluk (`opacity:.5`) ve `PASİF` etiketiyle görünür; personeli silinmez, satırında gösterilmeye devam eder.
+   - Pasif nokta “Eksik” hesabına katılmaz; asgari personel kontrolü uygulanmaz; yakın nokta grubundaki personel sayısına da sayılmaz.
+   - Pasif nokta yeni geçici görevlendirme hedefi olarak seçilemez; personelin asıl görev yeri listesinde `(pasif)` etiketiyle görünür.
+   - Açıklama `toLocaleUpperCase("tr")` ile büyük harfe çevrilir; Plan satırında ve CSV çıktısında (`[PASİF] (AÇIKLAMA)`) gösterilir.
+   - `norm()` eski kayıtlara `pasif:false` ve `pnot:""` varsayılanlarını ekler; Noktalar sayacı aktif noktaların normal/asgari toplamını gösterir.
+   - Pasif filtresi (`Noktalar → Filtre → Pasif noktalar`) eklendi.
 
 ## Test durumu
 
@@ -111,6 +131,9 @@ service cloud.firestore {
 - Renk/büyük harf testi: özel güvenlik + asgari 1 + personel yok → kırmızı; özel güvenlik + asgari 0 + personel yok → sarı; yakın grupta personel yok → kırmızı. Özel güvenlik satırının tamamı mavi değil, nokta adı önünde mavi işaret var. `"özel zorunlu"`, `"ahmet yılmaz"`, `"a100"`, `"birinci grup"` girişleri sırasıyla `ÖZEL ZORUNLU`, `AHMET YILMAZ`, `A100`, `BİRİNCİ GRUP` oldu; konsol hatası yok.
 - Alfabetik nokta listesi testi: `zeytinlik`, `ana kapı\n giriş`, `çamlık`, `1. kapı`, `incir`, `bostancı` karışık sırada eklendi; personel formundaki liste `1. KAPI`, `ANA KAPI\GİRİŞ`, `BOSTANCI`, `ÇAMLIK`, `İNCİR`, `ZEYTİNLİK` olarak Türkçe alfabetik geldi; konsol hatası yok.
 - Normal personel 0 testi: normal 0 / asgari 0 ile nokta kaydedildi; nokta tablosunda `0 / 0`, planda renksiz hücreler, “Eksik: 0 kişi (0 nokta)” göründü; düzenlemede alan `0` geldi ve 0 olarak tekrar kaydedildi. 0/1, -1, boş ve 1.5 girişleri uygun uyarılarla reddedildi; konsol hatası yok.
+- Excel toplu aktarma testi: başlık satırı + 5 satır (biri tekrar sicil, biri eksik ad, biri `;` ayrıklı) yapıştırıldı; 3 kişi eklendi, 2 satır atlandı; `ahmet yılmaz → AHMET YILMAZ`, `ayşe demir → AYŞE DEMİR`, `mehmet Öz → MEHMET ÖZ` oldu; hepsi 2. Gruba yazıldı ve Firestore’da göründü. Kullanıcı rolünde grup kutusu `1` ve devre dışı, ekleme 1. Gruba yapıldı; konsol hatası yok.
+- Yeşil çerçeve testi: normal 3 / asgari 1 olan noktada ilk 2 hücre dolu, 3. hücre boş (sarı) olmak üzere 3 hücrede yeşil çerçeve; 4. ve 5. hücrelerde çerçeve yok. Normal 0 olan noktada hiçbir hücre çerçevelenmedi. Açıklama satırı göründü; konsol hatası yok.
+- Pasif nokta testi: tablo satırındaki kutu ile nokta pasif yapıldı; açıklama `boya çalışması → BOYA ÇALIŞMASI` olarak kaydedildi. Plan satırı `PASİF` etiketiyle ve `opacity:0.5` ile soluk göründü; hücrelerde yeşil/sarı/kırmızı sınıfı oluşmadı. “Eksik” sayısına katılmadı; pasif noktanın personeli yakın gruptaki aktif noktayı kırmızıdan kurtarmadı. Pasif nokta geçici görev hedef listesinde görünmedi; kutu kaldırılınca nokta eski görünümüne döndü. CSV’de `[PASİF] (AÇIKLAMA)` yazdı; konsol hatası yok.
 
 ## Dikkat
 
