@@ -16,9 +16,9 @@ Yeni oturumda: **“DEVAM.md dosyasını oku, kaldığımız yerden devam et.”
 - Repo: https://github.com/bayramaksit/personel-planlama
 - Site: https://bayramaksit.github.io/personel-planlama/
 - GitHub kök dizininde `index.html` olmalı.
-- Yayınlama: eski `index.html` sil → commit → masaüstündeki yeni `index.html` yükle → commit → siteyi `?v=11` ile aç.
-- Son yayın: `?v=11` (02.12.2026, commit `907e06c`). Yeşil normal kadro çerçevesi kaldırıldı; normal personel sayısının üzerindeki fazla personel yarı saydam kırmızı çerçeveyle gösteriliyor. Firebase, çok satırlı nokta, toplu personel ve pasif nokta özellikleri yayında.
-- Yayın doğrulaması: `https://bayramaksit.github.io/personel-planlama/?v=11` açıldı; `td.fazla` CSS kuralı var, `td.normal` yok, `fazla` sınıf ifadesi ve pasif fonksiyonları mevcut; konsol hatası yok.
+- Yayınlama: eski `index.html` sil → commit → masaüstündeki yeni `index.html` yükle → commit → siteyi `?v=12` ile aç.
+- Son yayın: `?v=12` (02.12.2026, commit `62261fc`). Plan sırası normal → müşterek → özel güvenlik → pasif olarak değiştirildi; plan tablosu sıkıştırıldı; fazla personel yarı saydam kırmızı çerçeveli. Firebase, çok satırlı nokta, toplu personel ve pasif nokta özellikleri yayında.
+- Yayın doğrulaması: `https://bayramaksit.github.io/personel-planlama/?v=12` açıldı; `#ptt` tablosu, `10.5px` başlık, `4px 6px` hücre boşluğu, `td.fazla` CSS kuralı ve yeni sıralama kodu mevcut. Yayında normal → müşterek → özel → pasif sırası test edildi; konsol hatası yok.
 
 ## Firebase
 
@@ -121,6 +121,12 @@ service cloud.firestore {
    - Açıklama `toLocaleUpperCase("tr")` ile büyük harfe çevrilir; Plan satırında ve CSV çıktısında (`[PASİF] (AÇIKLAMA)`) gösterilir.
    - `norm()` eski kayıtlara `pasif:false` ve `pnot:""` varsayılanlarını ekler; Noktalar sayacı aktif noktaların normal/asgari toplamını gösterir.
    - Pasif filtresi (`Noktalar → Filtre → Pasif noktalar`) eklendi.
+13. Plan sayfası sıralaması ve sıkıştırma:
+   - Sıra: **normal noktalar → müşterek (yakın nokta grubu) noktaları → özel güvenlikli noktalar → pasif noktalar**.
+   - Normal ve özel noktalar kendi içinde Türkçe alfabetik; müşterek gruplar grup adına göre, grup içindeki noktalar nokta adına göre sıralanır.
+   - Özel güvenlikli bir nokta `yg` taşısa bile müşterek gruba katılmaz; özel güvenlik bölümünde tek satır olarak gösterilir. Pasif nokta da her durumda en sonda tek satır gösterilir.
+   - Müşterek grup personel sayısı (`yt`) yalnızca pasif olmayan ve özel güvenlikli olmayan grup üyelerinden hesaplanır.
+   - Plan tablosu sıkıştırıldı: `#pt` yazısı `12.5px`, nokta adı `12px`, alt bilgi `9.5px`, hücre iç boşluğu `4px 6px`, başlık `10.5px`.
 
 ## Test durumu
 
@@ -136,6 +142,7 @@ service cloud.firestore {
 - Normal personel 0 testi: normal 0 / asgari 0 ile nokta kaydedildi; nokta tablosunda `0 / 0`, planda renksiz hücreler, “Eksik: 0 kişi (0 nokta)” göründü; düzenlemede alan `0` geldi ve 0 olarak tekrar kaydedildi. 0/1, -1, boş ve 1.5 girişleri uygun uyarılarla reddedildi; konsol hatası yok.
 - Excel toplu aktarma testi: başlık satırı + 5 satır (biri tekrar sicil, biri eksik ad, biri `;` ayrıklı) yapıştırıldı; 3 kişi eklendi, 2 satır atlandı; `ahmet yılmaz → AHMET YILMAZ`, `ayşe demir → AYŞE DEMİR`, `mehmet Öz → MEHMET ÖZ` oldu; hepsi 2. Gruba yazıldı ve Firestore’da göründü. Kullanıcı rolünde grup kutusu `1` ve devre dışı, ekleme 1. Gruba yapıldı; konsol hatası yok.
 - Fazla personel çerçeve testi: normal 2 / 4 personel olan noktada ilk 2 hücre çerçevesiz, 3. ve 4. hücrelerde `rgba(198,40,40,.45)` kırmızı çerçeve; normal 0 / 2 personel olan noktada iki hücrede de çerçeve; pasif noktada çerçeve yok. Eski `td.normal` CSS kuralı ve `normal` sınıfı kalmadı; konsol hatası yok.
+- Plan sıralama/sıkıştırma testi: normal iki nokta, iki müşterek grup, üç özel güvenlikli nokta (biri `yg` taşıyor) ve iki pasif nokta karışık eklendi. Sıra `normal → müşterek gruplar (grup adına göre) → özel güvenlik → pasif` çıktı; `yg` taşıyan özel nokta gruba katılmadı, pasifler en sonda kaldı. Hücre yazısı `12.5px`, nokta adı `12px`, alt bilgi `9.5px`, başlık `10.5px`, iç boşluk `4px 6px` ölçüldü; konsol hatası yok.
 - Pasif nokta testi: tablo satırındaki kutu ile nokta pasif yapıldı; açıklama `boya çalışması → BOYA ÇALIŞMASI` olarak kaydedildi. Plan satırı `PASİF` etiketiyle ve `opacity:0.5` ile soluk göründü; hücrelerde yeşil/sarı/kırmızı sınıfı oluşmadı. “Eksik” sayısına katılmadı; pasif noktanın personeli yakın gruptaki aktif noktayı kırmızıdan kurtarmadı. Pasif nokta geçici görev hedef listesinde görünmedi; kutu kaldırılınca nokta eski görünümüne döndü. CSV’de `[PASİF] (AÇIKLAMA)` yazdı; konsol hatası yok.
 
 ## Dikkat
@@ -143,6 +150,6 @@ service cloud.firestore {
 - `norm()` içinde yeni alanlara varsayılan değer eklenerek eski Firestore verilerinin açılması korunuyor.
 - Yeni özellik eklerken mevcut alan adlarını (`grup`, `nokta`, `personel`, `dgec`, `gorev`) değiştirmeyin.
 - Büyük değişiklik öncesi: `index.html` yedeği al + uygulamadan **Yedek al (.json)** indir.
-- Site eski veriyi gösteriyorsa önce `?v=11` veya `Ctrl+Shift+R` / gizli sekme deneyin; bu GitHub Pages cache’idir.
+- Site eski veriyi gösteriyorsa önce `?v=12` veya `Ctrl+Shift+R` / gizli sekme deneyin; bu GitHub Pages cache’idir.
 - Eski kayıtlar **yeni Firestore belgesinin içine** yazılmışsa kod düzeltmesi onları silmez. Yedek sekmesinde **Tüm verileri sil** veya Firebase konsolundan `app/state` belgesini silin.
 - Firebase projesi değiştirildiğinde kullanıcıları yeni e-postalarla (aynı eşleme) oluşturmayı ve şifreleri belirlemeyi unutmayın.
