@@ -30,7 +30,11 @@ table{border-collapse:collapse;width:100%;min-width:480px}
 th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line)}
 th{font-size:12px;color:var(--mut);font-weight:600;background:var(--bg)}
 tbody tr:last-child td{border-bottom:0}
-#pt{border-collapse:separate;border-spacing:0}
+#pt{border-collapse:separate;border-spacing:0;font-size:12.5px}
+#ptt th,#pt td{padding:4px 6px;line-height:1.25}
+#ptt th{font-size:10.5px}
+#pt td.ad{font-size:12px;line-height:1.2}
+#pt td small{font-size:9.5px}
 #pt td.tk:hover{background:rgba(31,95,191,.12)}
 #pt td.fazla{box-shadow:inset 0 0 0 2px rgba(198,40,40,.45)}
 #pt tr.pasif td{opacity:.5}
@@ -118,7 +122,7 @@ tr.gh td{background:var(--bg);color:var(--mut);font-size:13px}
     <button class="g" onclick="kay(1)">▶</button>
     <button class="g" onclick="csv()">CSV’ye aktar</button>
   </div>
-  <div class="wrap"><table><thead><tr><th>Sıra</th><th>Nokta Adı</th><th>Personel 1</th><th>Personel 2</th><th>Personel 3</th><th>Personel 4</th><th>Personel 5</th></tr></thead><tbody id="pt"></tbody></table></div>
+  <div class="wrap"><table id="ptt"><thead><tr><th>Sıra</th><th>Nokta Adı</th><th>Personel 1</th><th>Personel 2</th><th>Personel 3</th><th>Personel 4</th><th>Personel 5</th></tr></thead><tbody id="pt"></tbody></table></div>
   <div class="info" id="info"></div>
   <div class="info" style="margin-top:16px"><b>Gayrifaal personel</b> <span id="gyfsay"></span></div>
   <div class="wrap"><table><thead><tr><th>Sıra</th><th>Sicil</th><th>Adı Soyadı</th><th>Görev Yeri</th><th>Durum</th></tr></thead><tbody id="gyft"></tbody></table></div>
@@ -485,7 +489,7 @@ const kirmiziOlur=(nid,gid,d)=>{
   if(n.pasif)return false;   // pasif noktada asgari kontrolü uygulanmaz
   if(kisiler(nid,gid,d).length>=n.asg)return false;   // asgari karşılanıyorsa kırmızı değil
   if(n.ozel)return false;
-  if(n.yg){if(S.nokta.filter(x=>x.yg==n.yg&&!x.pasif).some(x=>kisiler(x.id,gid,d).length>0))return false}
+  if(n.yg){if(S.nokta.filter(x=>x.yg==n.yg&&!x.pasif&&!x.ozel).some(x=>kisiler(x.id,gid,d).length>0))return false}
   return true;
 };
 // Asıl personel göreve dönünce, o noktaya gelmiş fazla geçici görevliyi kendi noktasına döndürür
@@ -686,21 +690,23 @@ function goster(){
     const rows=kisiler(n.id,g,s).map(p=>({pid:p.id})),names=rows.map(a=>pname(a.pid));
     const e=n.pasif?0:Math.max(0,n.g-names.length);if(e){eks+=e;en++}
     if(Math.max(n.g,names.length)>5)uz.push(n.ad);
-    const eksik=!n.pasif&&rows.length<n.asg,gruptaYok=!n.pasif&&!!(n.yg&&yt[n.yg]===0);
+    const eksik=!n.pasif&&rows.length<n.asg,gruptaYok=!n.pasif&&!n.ozel&&!!(n.yg&&yt[n.yg]===0);
     let c="";for(let i=0;i<5;i++){const a=rows[i],gc=a&&S.gorev.some(x=>x.pid==a.pid&&!x.iptal&&x.yer==n.id&&x.bas<=s&&(!x.bit||s<=x.bit));
       const sinif=n.pasif?(a?"tk":""):`${i<n.g&&!a?((eksik||gruptaYok)?"bad ":"warn "):""}${a?"tk ":""}${i>=n.g&&a?"fazla":""}`.trim();
       c+=`<td class="${sinif}"${a?` onclick="gAc(${a.pid},${n.id})" title="Geçici görev gün sayısı: ${gunSay(a.pid)} · geçici görevlendirme için tıklayın"`:""}>${a?esc(pname(a.pid))+` <small>(${gc?"geçici · ":""}${gunSay(a.pid)} gün)</small>`:""}</td>`}
     return {m:names.length,html:`<tr class="${cls}${n.pasif?" pasif":""}"><td>${++sira}</td><td class="ad">${n.ozel?'<span class="ozdot" title="Özel güvenlik"></span>':""}${esc(n.ad)}${n.pasif?`<span class="psf"${n.pnot?` title="${esc(n.pnot)}"`:""}>PASİF</span>${n.pnot?`<small class="pnote">${esc(n.pnot)}</small>`:""}`:""}</td>${c}</tr>`};
   };
-  const sirali=[...S.nokta].sort((a,b)=>a.ad.localeCompare(b.ad,"tr")),yg={};
-  sirali.forEach(n=>{if(n.yg)(yg[n.yg]=yg[n.yg]||[]).push(n)});
-  const yt={};Object.keys(yg).forEach(k=>{yt[k]=yg[k].reduce((t,n)=>t+(n.pasif?0:kisiler(n.id,g,s).length),0)});  // grupta o gün çalışacak personel (pasif noktalar hariç)
-  [...Object.keys(yg).map(k=>({ad:k,uyeler:yg[k]})),...sirali.filter(n=>!n.yg).map(n=>({ad:n.ad,tek:n}))]
-    .sort((a,b)=>a.ad.localeCompare(b.ad,"tr")).forEach(o=>{
-      if(o.tek){h+=satir(o.tek,o.tek.ozel?"oz":"").html;return}
-      const sr=o.uyeler.map((n,i)=>satir(n,"gx"+(i==0?" gtop":"")+(i==o.uyeler.length-1?" gend":"")+(n.ozel?" oz":"")));
-      h+=sr.map(x=>x.html).join("");
-    });
+  const sirali=[...S.nokta].sort((a,b)=>a.ad.localeCompare(b.ad,"tr"));
+  // Sıra: normal noktalar → müşterek (yakın) nokta grupları → özel güvenlikli noktalar → pasif noktalar
+  const yg={};sirali.filter(n=>!n.pasif&&!n.ozel&&n.yg).forEach(n=>{(yg[n.yg]=yg[n.yg]||[]).push(n)});
+  const yt={};Object.keys(yg).forEach(k=>{yt[k]=yg[k].reduce((t,n)=>t+kisiler(n.id,g,s).length,0)});  // müşterek grupta o gün çalışacak personel
+  sirali.filter(n=>!n.pasif&&!n.ozel&&!n.yg).forEach(n=>{h+=satir(n,"").html});
+  Object.keys(yg).sort((a,b)=>a.localeCompare(b,"tr")).forEach(k=>{
+    const sr=yg[k].map((n,i)=>satir(n,"gx"+(i==0?" gtop":"")+(i==yg[k].length-1?" gend":"")));
+    h+=sr.map(x=>x.html).join("");
+  });
+  sirali.filter(n=>!n.pasif&&n.ozel).forEach(n=>{h+=satir(n,"oz").html});
+  sirali.filter(n=>n.pasif).forEach(n=>{h+=satir(n,"").html});
   $("pt").innerHTML=h||'<tr><td colspan="7">Önce nokta ve personel ekleyin.</td></tr>';
   const gp=S.personel.filter(p=>p.grup==g);
   const iz=S.dgec.filter(r=>!r.iptal&&r.yeni!="Aktif"&&r.bas<=s&&(!r.bit||s<=r.bit)&&gp.some(p=>p.id==r.pid)),izId=new Set(iz.map(r=>r.pid));
