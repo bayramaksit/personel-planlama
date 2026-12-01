@@ -17,7 +17,8 @@ Yeni oturumda: **“DEVAM.md dosyasını oku, kaldığımız yerden devam et.”
 - Site: https://bayramaksit.github.io/personel-planlama/
 - GitHub kök dizininde `index.html` olmalı.
 - Yayınlama: eski `index.html` sil → commit → masaüstündeki yeni `index.html` yükle → commit → siteyi `?v=10` ile aç.
-- Son yayın: `?v=6`. Firebase projesi değişikliği, önbellek düzeltmesi, çok satırlı nokta adı ve renk/büyük harf düzenlemesi `?v=10` olarak yayınlanmalı.
+- Son yayın: `?v=10` (02.12.2026, commit `66968ca`). Firebase projesi değişikliği, önbellek düzeltmesi, çok satırlı nokta adı, renk/büyük harf, toplu personel, yeşil çerçeve ve pasif nokta özellikleri yayında.
+- Yayın doğrulaması: `https://bayramaksit.github.io/personel-planlama/?v=10` açıldı; `nPasif`, `nNot`, `#pxveri`, `#pxg`, pasif filtresi ve `td.normal` CSS kuralı mevcut; konsol hatası yok.
 
 ## Firebase
 
