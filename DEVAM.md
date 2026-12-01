@@ -16,9 +16,9 @@ Yeni oturumda: **“DEVAM.md dosyasını oku, kaldığımız yerden devam et.”
 - Repo: https://github.com/bayramaksit/personel-planlama
 - Site: https://bayramaksit.github.io/personel-planlama/
 - GitHub kök dizininde `index.html` olmalı.
-- Yayınlama: eski `index.html` sil → commit → masaüstündeki yeni `index.html` yükle → commit → siteyi `?v=10` ile aç.
-- Son yayın: `?v=10` (02.12.2026, commit `66968ca`). Firebase projesi değişikliği, önbellek düzeltmesi, çok satırlı nokta adı, renk/büyük harf, toplu personel, yeşil çerçeve ve pasif nokta özellikleri yayında.
-- Yayın doğrulaması: `https://bayramaksit.github.io/personel-planlama/?v=10` açıldı; `nPasif`, `nNot`, `#pxveri`, `#pxg`, pasif filtresi ve `td.normal` CSS kuralı mevcut; konsol hatası yok.
+- Yayınlama: eski `index.html` sil → commit → masaüstündeki yeni `index.html` yükle → commit → siteyi `?v=11` ile aç.
+- Son yayın: `?v=11` (02.12.2026, commit `907e06c`). Yeşil normal kadro çerçevesi kaldırıldı; normal personel sayısının üzerindeki fazla personel yarı saydam kırmızı çerçeveyle gösteriliyor. Firebase, çok satırlı nokta, toplu personel ve pasif nokta özellikleri yayında.
+- Yayın doğrulaması: `https://bayramaksit.github.io/personel-planlama/?v=11` açıldı; `td.fazla` CSS kuralı var, `td.normal` yok, `fazla` sınıf ifadesi ve pasif fonksiyonları mevcut; konsol hatası yok.
 
 ## Firebase
 
@@ -106,11 +106,13 @@ service cloud.firestore {
    - Sicil/ad `toLocaleUpperCase("tr")` ile büyütülür; mevcut siciller ve eksik ad satırları atlanır, sonuç sayıları `pxmsg` içinde gösterilir.
    - Yeni kayıtlar `durum:"Aktif"`, `asil:null`, seçilen grup ile eklenir ve tek `save()` ile Firestore’a yazılır.
    - Kullanıcı rolünde grup kutusu kendi grubuna kilitlenir; kullanıcı başka gruba ekleyemez.
-11. Plan sayfasında normal kadro yerleri **yeşil çerçeve** ile gösteriliyor:
-   - `i < n.g` olan hücrelere `normal` sınıfı eklenir; CSS `#pt td.normal{box-shadow:inset 0 0 0 2px var(--ok)}`.
-   - Dolu/boş fark etmez: ilk `n.g` hücre çerçeveli; sarı/kırmızı arka plan ve yakın grup çerçevesi korunur.
-   - Normal personel sayısı 0 olan noktada hiçbir hücre çerçevelenmez; fazla personel yeşil alanın dışında kalır.
-   - Plan bilgi satırına “yeşil çerçeveli hücreler: normal personel sayısı kadar olan yerler” açıklaması eklendi.
+11. Plan sayfasında **fazla personel** yarı saydam kırmızı çerçeve ile gösteriliyor:
+   - Eski yeşil normal kadro çerçevesi kaldırıldı (`td.normal` ve `normal` sınıfı artık yok).
+   - Normal personel sayısının üzerindeki (`i >= n.g`) dolu hücrelere `fazla` sınıfı eklenir; CSS `#pt td.fazla{box-shadow:inset 0 0 0 2px rgba(198,40,40,.45)}`.
+   - Çerçeve yarı saydam kırmızı; normal kadro içindeki dolu hücrelerde çerçeve yok, sarı/kırmızı arka plan ve yakın grup çerçevesi korunur.
+   - Pasif noktada fazla personel çerçevesi uygulanmaz.
+   - Normal personel sayısı 0 olan noktada görevli herkes fazla sayılır ve kırmızı çerçeve alır.
+   - Plan bilgi satırı yeni kurala göre güncellendi.
 12. Noktalar **pasif** duruma alınabiliyor:
    - Noktalar tablosunda her satırda **Pasif** kutusu ve pasifken görünen **Açıklama** alanı var (`pasif`, `pnot` alanları).
    - Pasif nokta Plan sayfasında soluk (`opacity:.5`) ve `PASİF` etiketiyle görünür; personeli silinmez, satırında gösterilmeye devam eder.
@@ -133,7 +135,7 @@ service cloud.firestore {
 - Alfabetik nokta listesi testi: `zeytinlik`, `ana kapı\n giriş`, `çamlık`, `1. kapı`, `incir`, `bostancı` karışık sırada eklendi; personel formundaki liste `1. KAPI`, `ANA KAPI\GİRİŞ`, `BOSTANCI`, `ÇAMLIK`, `İNCİR`, `ZEYTİNLİK` olarak Türkçe alfabetik geldi; konsol hatası yok.
 - Normal personel 0 testi: normal 0 / asgari 0 ile nokta kaydedildi; nokta tablosunda `0 / 0`, planda renksiz hücreler, “Eksik: 0 kişi (0 nokta)” göründü; düzenlemede alan `0` geldi ve 0 olarak tekrar kaydedildi. 0/1, -1, boş ve 1.5 girişleri uygun uyarılarla reddedildi; konsol hatası yok.
 - Excel toplu aktarma testi: başlık satırı + 5 satır (biri tekrar sicil, biri eksik ad, biri `;` ayrıklı) yapıştırıldı; 3 kişi eklendi, 2 satır atlandı; `ahmet yılmaz → AHMET YILMAZ`, `ayşe demir → AYŞE DEMİR`, `mehmet Öz → MEHMET ÖZ` oldu; hepsi 2. Gruba yazıldı ve Firestore’da göründü. Kullanıcı rolünde grup kutusu `1` ve devre dışı, ekleme 1. Gruba yapıldı; konsol hatası yok.
-- Yeşil çerçeve testi: normal 3 / asgari 1 olan noktada ilk 2 hücre dolu, 3. hücre boş (sarı) olmak üzere 3 hücrede yeşil çerçeve; 4. ve 5. hücrelerde çerçeve yok. Normal 0 olan noktada hiçbir hücre çerçevelenmedi. Açıklama satırı göründü; konsol hatası yok.
+- Fazla personel çerçeve testi: normal 2 / 4 personel olan noktada ilk 2 hücre çerçevesiz, 3. ve 4. hücrelerde `rgba(198,40,40,.45)` kırmızı çerçeve; normal 0 / 2 personel olan noktada iki hücrede de çerçeve; pasif noktada çerçeve yok. Eski `td.normal` CSS kuralı ve `normal` sınıfı kalmadı; konsol hatası yok.
 - Pasif nokta testi: tablo satırındaki kutu ile nokta pasif yapıldı; açıklama `boya çalışması → BOYA ÇALIŞMASI` olarak kaydedildi. Plan satırı `PASİF` etiketiyle ve `opacity:0.5` ile soluk göründü; hücrelerde yeşil/sarı/kırmızı sınıfı oluşmadı. “Eksik” sayısına katılmadı; pasif noktanın personeli yakın gruptaki aktif noktayı kırmızıdan kurtarmadı. Pasif nokta geçici görev hedef listesinde görünmedi; kutu kaldırılınca nokta eski görünümüne döndü. CSV’de `[PASİF] (AÇIKLAMA)` yazdı; konsol hatası yok.
 
 ## Dikkat
@@ -141,6 +143,6 @@ service cloud.firestore {
 - `norm()` içinde yeni alanlara varsayılan değer eklenerek eski Firestore verilerinin açılması korunuyor.
 - Yeni özellik eklerken mevcut alan adlarını (`grup`, `nokta`, `personel`, `dgec`, `gorev`) değiştirmeyin.
 - Büyük değişiklik öncesi: `index.html` yedeği al + uygulamadan **Yedek al (.json)** indir.
-- Site eski veriyi gösteriyorsa önce `?v=10` veya `Ctrl+Shift+R` / gizli sekme deneyin; bu GitHub Pages cache’idir.
+- Site eski veriyi gösteriyorsa önce `?v=11` veya `Ctrl+Shift+R` / gizli sekme deneyin; bu GitHub Pages cache’idir.
 - Eski kayıtlar **yeni Firestore belgesinin içine** yazılmışsa kod düzeltmesi onları silmez. Yedek sekmesinde **Tüm verileri sil** veya Firebase konsolundan `app/state` belgesini silin.
 - Firebase projesi değiştirildiğinde kullanıcıları yeni e-postalarla (aynı eşleme) oluşturmayı ve şifreleri belirlemeyi unutmayın.
