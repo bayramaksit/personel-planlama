@@ -1,0 +1,122 @@
+# Personel Planlama — Devam Notu
+
+Son güncelleme: 30.11.2026
+
+## Kullanılacak dosya
+
+- **Aktif geliştirme dosyası:** `C:\Users\Asya\Desktop\index.html`
+- Eski offline sürüm: `C:\Users\Asya\Desktop\personel_planlama.html` (korunuyor, üzerinde çalışma)
+- Eski Firebase yedeği: `C:\Users\Asya\Desktop\personel_planlama_firebase.html` (aktif değil)
+- Bu not: `C:\Users\Asya\Documents\Varsayılan Proje\DEVAM.md`
+
+Yeni oturumda: **“DEVAM.md dosyasını oku, kaldığımız yerden devam et.”** deyin.
+
+## Yayın
+
+- Repo: https://github.com/bayramaksit/personel-planlama
+- Site: https://bayramaksit.github.io/personel-planlama/
+- GitHub kök dizininde `index.html` olmalı.
+- Yayınlama: eski `index.html` sil → commit → masaüstündeki yeni `index.html` yükle → commit → siteyi `?v=10` ile aç.
+- Son yayın: `?v=6`. Firebase projesi değişikliği, önbellek düzeltmesi, çok satırlı nokta adı ve renk/büyük harf düzenlemesi `?v=10` olarak yayınlanmalı.
+
+## Firebase
+
+- **Aktif proje:** `personel-takip-a3401` (kullanıcı yeni Firebase projesi açtı ve config’i güncelledi).
+- Önceki proje: `hassas-personel-takip` (artık kullanılmıyor; verileri otomatik taşınmaz).
+- Config zaten `index.html` içinde; elle tekrar girmeye gerek yok.
+- Authentication e-posta → rol eşlemesi:
+  - `yonetici@plan.local` → Yönetici
+  - `altyonetici@plan.local` → Alt yönetici
+  - `grup1@plan.local`, `grup2@plan.local`, `grup3@plan.local` → ilgili grup kullanıcısı
+- Firestore veri yeri: koleksiyon `app`, belge `state`, alanlar `{json, rev}`.
+- `rev` ile çakışma kontrolü var; `onSnapshot` yalnızca giriş sonrası başlıyor.
+- Firestore Rules (Cloud Firestore → Rules, **Realtime Database değil**):
+
+```text
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /app/{doc} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
+```
+
+- Authentication → Settings → Authorized domains altında `bayramaksit.github.io` bulunmalı. Bu ayar **yeni projede** de ayrıca yapılmalı.
+- Firestore Rules da **yeni projede** yayınlanmış olmalı.
+
+## Uygulama kuralları
+
+- Tarihler uygulama genelinde `gg.aa.yyyy`.
+- Gruplar: `1. Grup`, `2. Grup`, `3. Grup`; planlar bağımsız.
+- Rollere göre sekmeler: `ACCESS={yonetici:[0,1,2,4,5,6,7,8],alt:[0,1,2,4,7,8],kullanici:[0,2,7,8]}`.
+- Durumlar: `Aktif`, `Senelik İzin`, `Rapor`, `Refakat İzni`, `Mazeret İzni`, `Hastane Yatış`, `Ek Görevli`, `Dış Görevli`, `Atış Eğitimi - Kurs`.
+- `Aktif` dışındaki durumlar kişiyi noktadan düşürür.
+- Yakın nokta grubunda en az 1 kişi varsa sarı, kimse yoksa kırmızı.
+- Özel güvenlikli nokta boşsa sarı; kırmızı kriteri asgari personel sayısı.
+- Geçici görevlendirme, kaynak nokta asgari altına düşecekse engellenir.
+- Plan hücreleri ve yedek listesi geçici görev gün sayısını gösterir.
+- Gayrifaal personel tablosu: `Sıra`, `Sicil`, `Adı Soyadı`, `Görev Yeri`, `Durum`; süre `2/10` veya bitiş yoksa `1 gün`.
+
+## Son yapılan işler
+
+1. Eski veriyi aktarma ve örnek veri ekleme düğmeleri eklendi (Yedek sekmesi).
+2. Durum Geçmişi ve Görevlendirme Geçmişi:
+   - Grup filtresi ve Grup sütunu eklendi.
+   - Kullanıcı artık bu iki sayfayı görüyor, sadece kendi grubunu görüyor.
+   - Kullanıcıya **tam düzenleme** yetkisi verildi: tarihleri düzenleme + iptal etme.
+   - Başka gruba ait kayıt düzenleme/iptali kod tarafından engelleniyor.
+3. Durum değişikliği penceresine **isteğe bağlı bitiş tarihi** eklendi. Aktif’e dönüşte alan gizleniyor ve girilen tarih yok sayılıyor.
+4. Plan sayfası görseli:
+   - Yakın nokta grubu çerçevesinin köşeleri kavisli (10px).
+   - `#pt` için `border-collapse:separate; border-spacing:0`.
+   - Hafif grup arka planı, başlık/satır düzeni, hover efekti.
+   - Sarı/kırmızı uyarı renkleri korundu.
+5. Firebase projesi değiştirildiğinde eski kayıtların geri gelmesi düzeltildi:
+   - Yerel önbellek anahtarı artık projeye özel: `LS_KEY="pp2fb_"+FB_CONFIG.projectId`.
+   - Boş/yeni Firestore belgesinde eski `pp2fb` veya `pp2` verisi **otomatik** okunmuyor.
+   - İstenirse Yedek sekmesindeki **Eski verileri aktar** düğmesiyle manuel ekleniyor.
+   - Canlı site `?v=7` ile kontrol edildiğinde yeni proje config’i (`personel-takip-a3401`) görünüyor; bu düzeltmeden sonra `?v=10` ile açılmalı. Eski config cache yüzünden görünüyorsa sert yenileme gerekir.
+6. Nokta adı artık **çok satırlı** girilebiliyor:
+   - `Nokta adı` alanı `textarea` oldu; `Enter` ile yeni satır açılır.
+   - Noktalar tablosu, plan tablosu, personel/gayrifaal/görev geçmişi hücreleri `white-space:pre-line` ile satırı koruyor.
+   - Aynı adın tek satırlı/satırlı varyantları tekrar sayılmaz (boşluklar normalize edilerek karşılaştırılır).
+   - CSV çıktısında satır sonu tırnaklı alanın içinde korunur.
+7. Renk ve büyük harf düzenlemesi:
+   - Eksik personel rengi artık **asgari personel sayısını** öncelikliyor: `rows.length < n.asg` ise kırmızı, değilse sarı. Özel güvenlikli nokta asgari 1 ise boşken kırmızı olur; asgari 0 ise sarı kalır.
+   - Yakın nokta grubunda personel yoksa yine kırmızı kuralı korunuyor.
+   - Özel güvenlik satırındaki tüm mavi arka plan kaldırıldı; nokta adının başında mavi `.ozdot` işareti var.
+   - Veri girişleri `toLocaleUpperCase("tr")` ile büyük harfe çevriliyor: nokta adı, yakın grup, sicil, personel adı, grup adı/vardiya. Metin alanlarında `text-transform:uppercase` ile anlık görünüm de büyük harf.
+   - `norm()` yüklenen eski verileri de büyük harfe çeviriyor; kaydedince kalıcı oluyor.
+8. Personel formundaki “Asıl görev yeri” listesi artık **alfabetik**:
+   - Önceki sıralama `onc` (öncelik) alanına göreydi; kullanıcıya karışık görünüyordu.
+   - Yeni sıralama Türkçe alfabeye göre: `byAd()` + `localeCompare(..., "tr")`. Çok satırlı nokta adları tam ad üzerinden sıralanır.
+   - `(Yok)` seçeneği yine ilk sırada kalır.
+9. Normal personel sayısı **0** olabilir:
+   - Form alanı `min="0"` ve `step="1"`; doğrulama `0 veya daha büyük tam sayı` kabul ediyor.
+   - Asgari personel sayısı 0 ise 0 normal personel kaydedilebilir; asgari 1 ise “asgari, normal personel sayısından büyük olamaz” uyarısı çıkar.
+   - Normal personel 0 olan noktada plan hücreleri renksiz (sarı/kırmızı yok), “Eksik” sayısına katkı yapmaz; nokta tablosunda ve toplamda 0 görünür.
+   - Boş, negatif ve ondalık giriş reddedilir.
+
+## Test durumu
+
+- Firebase SDK mock ile giriş, kayıt, canlı senkron, şifre değiştirme test edildi.
+- Örnek veri: 5 nokta, 12 personel, 3 durum kaydı, 1 geçici görev.
+- Kullanıcı · 1. Grup → sadece 1. Grup kayıtları; Kullanıcı · 2. Grup → sadece 2. Grup kayıtları.
+- Bitiş tarihli/bitişsiz durum kaydı ve Aktif’e dönüş test edildi.
+- Kavisli çerçeve computed style ile doğrulandı; konsol hatası yok.
+- Yeni proje testi: eski `pp2fb` ve `pp2` anahtarları dolu olsa bile yeni proje boş başladı; `Eski verileri aktar` tıklanınca yalnızca offline `pp2` verisi eklendi; `Tüm verileri sil` yeni Firestore belgesini boşalttı. Konsol hatası yok.
+- Çok satırlı nokta testi: `"Ana Kapı\nGiriş"` Firestore’a aynen yazıldı; Noktalar ve Plan tablosunda `pre-line` ile iki satır göründü; tek satırlı `"Ana Kapı Giriş"` tekrar sayıldı; CSV’de tırnaklı alan içinde satır korundu; konsol hatası yok.
+- Renk/büyük harf testi: özel güvenlik + asgari 1 + personel yok → kırmızı; özel güvenlik + asgari 0 + personel yok → sarı; yakın grupta personel yok → kırmızı. Özel güvenlik satırının tamamı mavi değil, nokta adı önünde mavi işaret var. `"özel zorunlu"`, `"ahmet yılmaz"`, `"a100"`, `"birinci grup"` girişleri sırasıyla `ÖZEL ZORUNLU`, `AHMET YILMAZ`, `A100`, `BİRİNCİ GRUP` oldu; konsol hatası yok.
+- Alfabetik nokta listesi testi: `zeytinlik`, `ana kapı\n giriş`, `çamlık`, `1. kapı`, `incir`, `bostancı` karışık sırada eklendi; personel formundaki liste `1. KAPI`, `ANA KAPI\GİRİŞ`, `BOSTANCI`, `ÇAMLIK`, `İNCİR`, `ZEYTİNLİK` olarak Türkçe alfabetik geldi; konsol hatası yok.
+- Normal personel 0 testi: normal 0 / asgari 0 ile nokta kaydedildi; nokta tablosunda `0 / 0`, planda renksiz hücreler, “Eksik: 0 kişi (0 nokta)” göründü; düzenlemede alan `0` geldi ve 0 olarak tekrar kaydedildi. 0/1, -1, boş ve 1.5 girişleri uygun uyarılarla reddedildi; konsol hatası yok.
+
+## Dikkat
+
+- `norm()` içinde yeni alanlara varsayılan değer eklenerek eski Firestore verilerinin açılması korunuyor.
+- Yeni özellik eklerken mevcut alan adlarını (`grup`, `nokta`, `personel`, `dgec`, `gorev`) değiştirmeyin.
+- Büyük değişiklik öncesi: `index.html` yedeği al + uygulamadan **Yedek al (.json)** indir.
+- Site eski veriyi gösteriyorsa önce `?v=10` veya `Ctrl+Shift+R` / gizli sekme deneyin; bu GitHub Pages cache’idir.
+- Eski kayıtlar **yeni Firestore belgesinin içine** yazılmışsa kod düzeltmesi onları silmez. Yedek sekmesinde **Tüm verileri sil** veya Firebase konsolundan `app/state` belgesini silin.
+- Firebase projesi değiştirildiğinde kullanıcıları yeni e-postalarla (aynı eşleme) oluşturmayı ve şifreleri belirlemeyi unutmayın.
