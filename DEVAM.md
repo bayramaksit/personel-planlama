@@ -16,9 +16,9 @@ Yeni oturumda: **“DEVAM.md dosyasını oku, kaldığımız yerden devam et.”
 - Repo: https://github.com/bayramaksit/personel-planlama
 - Site: https://bayramaksit.github.io/personel-planlama/
 - GitHub kök dizininde `index.html` olmalı.
-- Yayınlama: eski `index.html` sil → commit → masaüstündeki yeni `index.html` yükle → commit → siteyi `?v=12` ile aç.
-- Son yayın: `?v=12` (02.12.2026, commit `62261fc`). Plan sırası normal → müşterek → özel güvenlik → pasif olarak değiştirildi; plan tablosu sıkıştırıldı; fazla personel yarı saydam kırmızı çerçeveli. Firebase, çok satırlı nokta, toplu personel ve pasif nokta özellikleri yayında.
-- Yayın doğrulaması: `https://bayramaksit.github.io/personel-planlama/?v=12` açıldı; `#ptt` tablosu, `10.5px` başlık, `4px 6px` hücre boşluğu, `td.fazla` CSS kuralı ve yeni sıralama kodu mevcut. Yayında normal → müşterek → özel → pasif sırası test edildi; konsol hatası yok.
+- Yayınlama: eski `index.html` sil → commit → masaüstündeki yeni `index.html` yükle → commit → siteyi `?v=13` ile aç.
+- Son yayın: `?v=13` (02.12.2026). Personel sayfasına Sicil’den sonra **Rütbe** sütunu/alanı eklendi; mevcut personeller `Polis Memuru` yapıldı. Önceki sürümde plan sırası normal → müşterek → özel güvenlik → pasif; plan tablosu sıkıştırılmış; fazla personel yarı saydam kırmızı çerçeveli.
+- Yayın doğrulaması: `https://bayramaksit.github.io/personel-planlama/?v=13` açıldı; Personel tablosunda `Sicil → Rütbe → Adı Soyadı` sırası, `#prut` seçenekleri ve mevcut kayıtların `Polis Memuru` olması kontrol edildi; konsol hatası yok.
 
 ## Firebase
 
@@ -127,6 +127,13 @@ service cloud.firestore {
    - Özel güvenlikli bir nokta `yg` taşısa bile müşterek gruba katılmaz; özel güvenlik bölümünde tek satır olarak gösterilir. Pasif nokta da her durumda en sonda tek satır gösterilir.
    - Müşterek grup personel sayısı (`yt`) yalnızca pasif olmayan ve özel güvenlikli olmayan grup üyelerinden hesaplanır.
    - Plan tablosu sıkıştırıldı: `#pt` yazısı `12.5px`, nokta adı `12px`, alt bilgi `9.5px`, hücre iç boşluğu `4px 6px`, başlık `10.5px`.
+14. Personel sayfasına **Rütbe** eklendi:
+   - Personel formunda Sicil’den hemen sonra `Rütbe` seçimi var (`#prut`).
+   - Seçenekler: `Emniyet Amiri`, `Başkomiser`, `Komiser`, `Komiser Yardımcısı`, `Kıdemli Başpolis Memuru`, `Başpolis Memuru`, `Polis Memuru`, `Sivil Memur`.
+   - Rütbe değerleri verilen yazımla saklanır; Türkçe büyük harfe çevrilmez.
+   - Personel tablosunda Sicil’den sonra Rütbe sütunu var.
+   - Mevcut kayıtlar ve Excel’den toplu eklenenler `Polis Memuru` olur; `norm()` eksik/geçersiz rütbeleri `Polis Memuru` yapar ve değişiklik varsa kaydeder.
+   - Düzenlemede rütbe korunur; aynı sicilin tekrar eklenmesi yine engellenir.
 
 ## Test durumu
 
@@ -144,12 +151,14 @@ service cloud.firestore {
 - Fazla personel çerçeve testi: normal 2 / 4 personel olan noktada ilk 2 hücre çerçevesiz, 3. ve 4. hücrelerde `rgba(198,40,40,.45)` kırmızı çerçeve; normal 0 / 2 personel olan noktada iki hücrede de çerçeve; pasif noktada çerçeve yok. Eski `td.normal` CSS kuralı ve `normal` sınıfı kalmadı; konsol hatası yok.
 - Plan sıralama/sıkıştırma testi: normal iki nokta, iki müşterek grup, üç özel güvenlikli nokta (biri `yg` taşıyor) ve iki pasif nokta karışık eklendi. Sıra `normal → müşterek gruplar (grup adına göre) → özel güvenlik → pasif` çıktı; `yg` taşıyan özel nokta gruba katılmadı, pasifler en sonda kaldı. Hücre yazısı `12.5px`, nokta adı `12px`, alt bilgi `9.5px`, başlık `10.5px`, iç boşluk `4px 6px` ölçüldü; konsol hatası yok.
 - Pasif nokta testi: tablo satırındaki kutu ile nokta pasif yapıldı; açıklama `boya çalışması → BOYA ÇALIŞMASI` olarak kaydedildi. Plan satırı `PASİF` etiketiyle ve `opacity:0.5` ile soluk göründü; hücrelerde yeşil/sarı/kırmızı sınıfı oluşmadı. “Eksik” sayısına katılmadı; pasif noktanın personeli yakın gruptaki aktif noktayı kırmızıdan kurtarmadı. Pasif nokta geçici görev hedef listesinde görünmedi; kutu kaldırılınca nokta eski görünümüne döndü. CSV’de `[PASİF] (AÇIKLAMA)` yazdı; konsol hatası yok.
+- Rütbe testi: `rutbe` alanı olmayan ve geçersiz (`polis memuru`) kayıtlar `Polis Memuru` oldu; geçerli `Komiser` korundu. Formdaki sekiz seçenek doğru sıra/yazımla geldi. `Başkomiser` ve `Emniyet Amiri` ile yeni kayıt eklendi, düzenlemede `Başpolis Memuru` olarak değiştirildi. Personel tablosu başlığı `Sicil, Rütbe, Adı Soyadı…` sırasında; Excel’den toplu eklenen kayıt `Polis Memuru` oldu. Kullanıcı rolünde grup kendi grubuna kilitli kaldı; aynı sicil uyarısı korundu; konsol hatası yok.
 
 ## Dikkat
 
 - `norm()` içinde yeni alanlara varsayılan değer eklenerek eski Firestore verilerinin açılması korunuyor.
 - Yeni özellik eklerken mevcut alan adlarını (`grup`, `nokta`, `personel`, `dgec`, `gorev`) değiştirmeyin.
+- Rütbe listesi `RUTBELER` sabitinde; yeni rütbe eklenirse hem listeye hem `norm()` davranışına dikkat edin. Liste dışı değerler otomatik `Polis Memuru` olur.
 - Büyük değişiklik öncesi: `index.html` yedeği al + uygulamadan **Yedek al (.json)** indir.
-- Site eski veriyi gösteriyorsa önce `?v=12` veya `Ctrl+Shift+R` / gizli sekme deneyin; bu GitHub Pages cache’idir.
+- Site eski veriyi gösteriyorsa önce `?v=13` veya `Ctrl+Shift+R` / gizli sekme deneyin; bu GitHub Pages cache’idir.
 - Eski kayıtlar **yeni Firestore belgesinin içine** yazılmışsa kod düzeltmesi onları silmez. Yedek sekmesinde **Tüm verileri sil** veya Firebase konsolundan `app/state` belgesini silin.
 - Firebase projesi değiştirildiğinde kullanıcıları yeni e-postalarla (aynı eşleme) oluşturmayı ve şifreleri belirlemeyi unutmayın.
