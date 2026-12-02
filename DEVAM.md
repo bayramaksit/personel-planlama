@@ -17,7 +17,8 @@ Yeni oturumda: **“DEVAM.md dosyasını oku, kaldığımız yerden devam et.”
 - Site: https://bayramaksit.github.io/personel-planlama/
 - GitHub kök dizininde `index.html` olmalı.
 - Yayınlama: eski `index.html` sil → commit → masaüstündeki yeni `index.html` yükle → commit → siteyi `?v=13` ile aç.
-- Son yayın: `?v=13` (02.12.2026). Personel sayfasına Sicil’den sonra **Rütbe** sütunu/alanı eklendi; mevcut personeller `Polis Memuru` yapıldı. Önceki sürümde plan sırası normal → müşterek → özel güvenlik → pasif; plan tablosu sıkıştırılmış; fazla personel yarı saydam kırmızı çerçeveli.
+- Son yayın: `?v=13` (02.12.2026, commit `487516c`). Personel sayfasına Sicil’den sonra **Rütbe** sütunu/alanı eklendi; mevcut personeller `Polis Memuru` yapıldı. Önceki sürümde plan sırası normal → müşterek → özel güvenlik → pasif; plan tablosu sıkıştırılmış; fazla personel yarı saydam kırmızı çerçeveli.
+- Not: Depoda yanlış adla duran `index.html.html` bu yayında `index.html` olarak düzeltildi; GitHub Pages yeniden `index.html` sunuyor.
 - Yayın doğrulaması: `https://bayramaksit.github.io/personel-planlama/?v=13` açıldı; Personel tablosunda `Sicil → Rütbe → Adı Soyadı` sırası, `#prut` seçenekleri ve mevcut kayıtların `Polis Memuru` olması kontrol edildi; konsol hatası yok.
 
 ## Firebase
